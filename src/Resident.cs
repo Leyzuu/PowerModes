@@ -58,7 +58,7 @@ sealed class Resident : Forms.NativeWindow, IDisposable
     readonly Forms.Timer timer = new Forms.Timer();
     readonly TaskbarStyles styles = new TaskbarStyles();
     readonly EventWaitHandle open;
-    readonly string root = AppDomain.CurrentDomain.BaseDirectory;
+    readonly string root = Preferences.DataDirectory;
     int[] codes = Bindings.Read();
     bool suspended, enabled;
     readonly string[] names =
@@ -449,13 +449,21 @@ sealed class Resident : Forms.NativeWindow, IDisposable
             {
                 if (!first)
                 {
+#if STORE
+                    if (Array.IndexOf(args, "--startup") < 0) signal.Set();
+#else
                     signal.Set();
+#endif
                     return 0;
                 }
 
                 using (var host = new Resident(signal))
                 {
+#if STORE
+                    if (Array.IndexOf(args, "--startup") < 0)
+#else
                     if (Array.IndexOf(args, "show") >= 0)
+#endif
                         signal.Set();
                     try
                     {
@@ -473,7 +481,7 @@ sealed class Resident : Forms.NativeWindow, IDisposable
         }
         catch (Exception ex)
         {
-            File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "PowerTray-status.txt"), ex.GetType().Name + " " + ex.HResult.ToString("X"));
+            File.WriteAllText(Path.Combine(Preferences.DataDirectory, "PowerTray-status.txt"), ex.GetType().Name + " " + ex.HResult.ToString("X"));
             return 1;
         }
     }

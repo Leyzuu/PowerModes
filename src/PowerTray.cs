@@ -16,7 +16,7 @@ using Forms = System.Windows.Forms;
 [assembly: System.Reflection.AssemblyVersion("2.3.2.0")]
 sealed class PowerTray : Form
 {
-    static readonly string root = AppDomain.CurrentDomain.BaseDirectory;
+    static readonly string root = Preferences.DataDirectory;
     static readonly string log = Path.Combine(root, "PowerTray-status.txt");
     [DllImport("user32.dll")]
     static extern bool SetForegroundWindow(IntPtr hwnd);
@@ -56,7 +56,9 @@ sealed class PowerTray : Form
         "Full power on AC, balanced on battery",
         "Balanced on AC, efficient on battery"
     };
+#if !STORE
     readonly string link = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), "Leyzu Power Modes.lnk");
+#endif
     readonly string[] looks =
     {
         "System",
@@ -151,6 +153,7 @@ sealed class PowerTray : Form
         return (state & 1) != 0;
     }
 
+#if !STORE
     void Startup(bool on)
     {
         dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
@@ -170,6 +173,7 @@ sealed class PowerTray : Form
         else if (File.Exists(link))
             File.Delete(link);
     }
+#endif
 
     static string ReadZone()
     {
@@ -354,7 +358,11 @@ sealed class PowerTray : Form
 
     long lastStats = -2000, lastZone = -10000, hiddenAt, disconnectedAt, remapAt, animationStart;
     int motion;
+#if STORE
+    bool taskTab, options, shortcuts, dark, autoHide, online, charging, noBattery, working, opening = true, first = true, animations = true, scanning, quit;
+#else
     bool taskTab, options, shortcuts, dark, autoHide, startup, online, charging, noBattery, working, opening = true, first = true, animations = true, scanning, quit;
+#endif
     string cpu = "...", memory = "...", zone = "...", error = "";
     float pct, scale = 1;
     ulong lastIdle, lastTotal;
@@ -666,7 +674,7 @@ sealed class PowerTray : Form
             TextAt("Auto-hide taskbar", 31, 154, 210, 36, 13, ink);
             TextAt(autoHide ? "On" : "Off", 266, 154, 42, 36, 13, sub, false, 2);
             ToggleAt(324, 161, autoHide);
-            caption = style >= 0 && style < 5 ? details[style] : "Style unavailable. Close other taskbar tools and retry.";
+            caption = style >= 0 && style < 5 ? details[style] : "Styles paused. Select a style to retry.";
         }
 
         TextAt(caption, 26, 188, 340, 25, 12, sub, false, 1);
@@ -748,8 +756,13 @@ sealed class PowerTray : Form
         Box(31, y, 330, 1, 0, line);
         y += 3;
         HitBox(26, 31, y, 330, 34);
+#if STORE
+        TextAt("Startup apps in Windows", 39, y, 239, 34, 13, ink);
+        IconAt("\uE8A7", 322, y, 28, 34, 14, sub);
+#else
         TextAt("Start at sign-in", 39, y, 239, 34, 13, ink);
         ToggleAt(317, y + 6, startup);
+#endif
         y += 34;
         if (HitBox(29, 31, y, 270, 39))
             Box(31, y, 270, 39, 10, line);
@@ -809,7 +822,9 @@ sealed class PowerTray : Form
             {
             }
 
+#if !STORE
         startup = File.Exists(link);
+#endif
     }
 
     async void Zone()
@@ -1002,8 +1017,12 @@ sealed class PowerTray : Form
             }
             else if (id == 26)
             {
+#if STORE
+                Process.Start(new ProcessStartInfo("ms-settings:startupapps") { UseShellExecute = true });
+#else
                 Startup(!startup);
                 startup = File.Exists(link);
+#endif
             }
             else if (id == 27)
             {

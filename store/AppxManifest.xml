@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+ xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+ xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+ xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+ IgnorableNamespaces="uap desktop rescap">
+  <Identity Name="PowerModes.LocalPreview" Publisher="CN=PowerModesPreview" Version="2.3.2.0" ProcessorArchitecture="x64"/>
+  <Properties>
+    <DisplayName>Power Modes</DisplayName>
+    <PublisherDisplayName>Local Preview</PublisherDisplayName>
+    <Logo>Assets\Store.png</Logo>
+  </Properties>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.22000.0" MaxVersionTested="10.0.26100.0"/>
+  </Dependencies>
+  <Resources><Resource Language="en-US"/></Resources>
+  <Applications>
+    <Application Id="PowerModes" Executable="PowerTray.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="Power Modes" Description="Power profiles and display brightness in your system tray" BackgroundColor="transparent" Square150x150Logo="Assets\Tile.png" Square44x44Logo="Assets\Icon.png"/>
+      <Extensions>
+        <desktop:Extension Category="windows.startupTask" Executable="Startup.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="PowerModesStartup" Enabled="false" DisplayName="Power Modes"/>
+        </desktop:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+  <Capabilities><rescap:Capability Name="runFullTrust"/></Capabilities>
+</Package>

@@ -5,6 +5,23 @@ using System.Text;
 
 static class Preferences
 {
+#if STORE
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", ExactSpelling = true)]
+    static extern int GetCurrentPackageFamilyName(ref uint length, StringBuilder name);
+
+    static string ResolveDataDirectory()
+    {
+        // Unpacked preview renders have no package identity.
+        uint length = 0;
+        if (GetCurrentPackageFamilyName(ref length, null) == 15700)
+            return AppDomain.CurrentDomain.BaseDirectory;
+        return Windows.Storage.ApplicationData.Current.LocalFolder.Path;
+    }
+    internal static readonly string DataDirectory = ResolveDataDirectory();
+#else
+    internal static readonly string DataDirectory = AppDomain.CurrentDomain.BaseDirectory;
+#endif
+
     public static string Read(string path, string fallback, Predicate<string> valid)
     {
         foreach (var p in new[]
@@ -78,7 +95,7 @@ static class Bindings
         "Everyday",
         "Panel"
     };
-    static readonly string FileName = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Shortcuts.keys");
+    static readonly string FileName = Path.Combine(Preferences.DataDirectory, "Shortcuts.keys");
     public static bool Allowed(int code)
     {
         int k = code & 255, m = code >> 8;
