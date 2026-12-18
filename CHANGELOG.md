@@ -1,0 +1,20 @@
+# Changes
+
+## 2.3.2 — First public release candidate
+
+- Switch Gaming, Creator and Everyday profiles from the tray or custom global shortcuts.
+- Adjust supported laptop and external displays independently. Extra displays scroll.
+- Set panel appearance, taskbar appearance, auto-hide and sign-in behavior.
+- Use the Pulse icon and separate indicators for power connection and active charging.
+- Reduce idle memory by closing the panel process after a short grace period.
+
+### Packaging changes since the private 2.3.1 build
+
+- Pin and verify the upstream ZIP and DLL. The public repository contains no prebuilt executable or DLL.
+- Preserve preferences on upgrade, clean staged files after a successful rollback and limit the running-process check to the installed path.
+- Use fixed preview data and reduce the details written to failure logs.
+- Add offline tests, release instructions, dependency notices and a Windows CI workflow.
+
+### Limitations
+
+Windows 11 x64 only. Monitor compatibility depends on hardware. Custom taskbar styling depends on Explorer internals. Setup and the tray executable are unsigned. See the [guide](docs/guide.md).
