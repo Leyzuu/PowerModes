@@ -19,6 +19,10 @@ Updates preserve panel and shortcut preferences. When upgrading the desktop app 
 
 Both builds share the same taskbar recovery logic. A detected Explorer restart, version change, unclean exit or style failure pauses custom styling until you choose a style again. The Store build keeps separate preferences and uses Windows Startup apps. See the [MSIX build guide](store/README.md). Run one edition at a time.
 
+## Updates
+
+Open **Settings > Check for updates** to see what changed, check again or turn daily checks off. The tray requests a Windows notification when an update is found. The desktop app checks the latest 20 public GitHub releases, including pre-releases, and opens the matching release page for manual installation. The packaged app checks Microsoft Store and opens its product page. **Remind me later** defers background checks for 24 hours. Windows notification settings and Store update schedules still apply.
+
 ## Pick a profile
 
 | Profile | Plugged in | On battery | Default shortcut |

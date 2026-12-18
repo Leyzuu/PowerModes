@@ -5,7 +5,7 @@ try {
     $sandbox = Join-Path "$PWD\out" ("test-" + [guid]::NewGuid().ToString("N"))
     New-Item -ItemType Directory -Path $sandbox | Out-Null
     $compiler = "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-    & $compiler /nologo /warnaserror+ /platform:x64 "/out:$sandbox\Tests.exe" tests\Tests.cs src\Preferences.cs
+    & $compiler /nologo /warnaserror+ /platform:x64 "/out:$sandbox\Tests.exe" /r:System.Runtime.Serialization.dll tests\Tests.cs src\Preferences.cs src\Updates.cs
     if ($LASTEXITCODE) { throw 'Test compilation failed' }
     & "$sandbox\Tests.exe" "$PWD\out"
     if ($LASTEXITCODE) { throw 'Regression suite failed' }

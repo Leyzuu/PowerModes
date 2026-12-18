@@ -1,5 +1,9 @@
 # Changes
 
+## 2.3.3 build 2 - Update notifications
+
+- Add channel-specific daily checks, a manual check, a 24-hour reminder, opt-out and a one-time upgrade notice. Installation remains user-controlled.
+
 ## 2.3.3 - Taskbar recovery and shared MSIX source
 
 - Pause styles after a detected Explorer restart, version change, unexpected exit or failed style operation.

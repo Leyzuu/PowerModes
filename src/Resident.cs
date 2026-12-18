@@ -328,8 +328,32 @@ sealed class Resident : Forms.NativeWindow, IDisposable
         }
     }
 
+    Process updateWorker;
+    DateTime nextCheck = DateTime.UtcNow.AddSeconds(30);
+    void CheckUpdates()
+    {
+        try
+        {
+            if (updateWorker != null)
+            {
+                if (!updateWorker.HasExited) return;
+                using (var finished = updateWorker)
+                {
+                    updateWorker = null;
+                    if (finished.ExitCode == 10)
+                        tray.ShowBalloonTip(8000,"Power Modes update available","Click to update or set a reminder.",Forms.ToolTipIcon.Info);
+                }
+            }
+            if (DateTime.UtcNow < nextCheck) return;
+            nextCheck = DateTime.UtcNow.AddMinutes(5);
+            if (Updates.CheckDue()) updateWorker = Updates.Start("updates-silent");
+        }
+        catch { nextCheck = DateTime.UtcNow.AddMinutes(5); }
+    }
+
     void Pump()
     {
+        CheckUpdates();
         if (open.WaitOne(0))
             Toggle(true);
         int now = Environment.TickCount;
@@ -410,6 +434,13 @@ sealed class Resident : Forms.NativeWindow, IDisposable
             Toggle(false);
         };
         tray.Visible = true;
+        tray.BalloonTipClicked += delegate { try { using (Updates.Start("updates")) { } } catch { } };
+        try
+        {
+            if (Updates.FirstAfterUpgrade())
+                tray.ShowBalloonTip(8000,"What's new in Power Modes " + Updates.Current.ToString(3),"Update alerts and taskbar recovery. Click to see details.",Forms.ToolTipIcon.Info);
+        }
+        catch { }
         Keys(Preferences.Read(Path.Combine(root, "Shortcuts.enabled"), "1", s => s == "0" || s == "1") == "1");
         lastStyle = unchecked(Environment.TickCount - 1200);
         timer.Interval = 250;
@@ -423,6 +454,7 @@ sealed class Resident : Forms.NativeWindow, IDisposable
     public void Dispose()
     {
         timer.Dispose();
+        if (updateWorker != null) updateWorker.Dispose();
         Disconnect();
         styles.Dispose();
         for (int i = 0; i < 4; i++)
@@ -442,6 +474,8 @@ sealed class Resident : Forms.NativeWindow, IDisposable
         SetProcessDPIAware();
         try
         {
+            if (args.Length == 1 && (args[0] == "updates" || args[0] == "updates-silent"))
+                return Updates.Run(args[0] == "updates-silent");
             if (args.Length > 0 && (args[0] == "preview" || args[0] == "panel"))
                 return PanelMain(args);
             bool first;

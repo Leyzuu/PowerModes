@@ -21,6 +21,25 @@ static class Tests
     static void Main(string[] args)
     {
         string root = AppDomain.CurrentDomain.BaseDirectory;
+        var installed = new Version(2,3,3,2);
+        Check(Updates.ParseTag("v2.3.3-build.2") == installed, "Current build");
+        Check(Updates.ParseTag("v2.3.3") < installed && Updates.ParseTag("v2.3.4") > installed, "Version ordering");
+        Check(Updates.ParseTag("v2.3.4/../../") == null && Updates.ParseTag("v2.3.4?x") == null, "Reject invalid tags");
+        string feed = "[{\"tag_name\":\"v4.0.0\",\"draft\":true},{\"tag_name\":\"v2.3.3-build.3\",\"prerelease\":true},{\"tag_name\":\"v2.3.1\"}]";
+        using (var json = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(feed)))
+        {
+            Check(Updates.FindUpdate(json, installed) == "v2.3.3-build.3", "Ignore draft, select newer pre-release");
+            json.Position=0;
+            Check(Updates.FindUpdate(json, new Version(2,3,4,0)) == null, "Do not prompt for older versions");
+        }
+        long now = DateTime.UtcNow.Ticks;
+        Check(!Updates.Due(now, now-TimeSpan.TicksPerDay+1) && Updates.Due(now, now-TimeSpan.TicksPerDay), "24-hour reminder boundary");
+        Check(Updates.Due(now, 0) && Updates.Due(now, now+1), "First check and clock recovery");
+        Check(!Updates.FirstAfterUpgrade() && !Updates.FirstAfterUpgrade(), "No repeated welcome");
+        File.WriteAllText(Path.Combine(root,"Updates.version"),"2.3.2.0");
+        Check(Updates.FirstAfterUpgrade() && !Updates.FirstAfterUpgrade(), "One-time upgrade notice");
+        File.WriteAllText(Path.Combine(root,"Updates.off"),"1");
+        Check(!Updates.CheckDue(), "Opt out of background checks");
         string app = Path.Combine(root, "app");
         string path = Path.Combine(app, "Panel.appearance");
         Assembly installer = Assembly.LoadFile(Path.Combine(args[0], "PowerModes-Setup-x64.exe"));

@@ -774,9 +774,13 @@ sealed class PowerTray : Form
         y += 42;
         Box(31, y, 330, 1, 0, line);
         y += 4;
-        if (HitBox(28, 31, y, 330, 31))
-            Box(31, y, 330, 31, 9, line);
-        TextAt("Exit tray", 39, y, 200, 31, 13, ink);
+        if (HitBox(28, 31, y, 100, 31))
+            Box(31, y, 100, 31, 9, line);
+        TextAt("Exit tray", 39, y, 90, 31, 13, ink);
+        if (HitBox(36, 143, y, 218, 31, "What's new and updates"))
+            Box(143, y, 218, 31, 9, line);
+        TextAt("Check for updates", 148, y, 180, 31, 13, ink, false, 2);
+        IconAt("\uE72C", 331, y, 28, 31, 13, sub);
     }
 
     void Stats()
@@ -1045,6 +1049,12 @@ sealed class PowerTray : Form
                     Assign(5, 0);
                 else
                     Record(id - 31);
+            }
+            else if (id == 36)
+            {
+                using (Updates.Start("updates")) { }
+                Dismiss();
+                return;
             }
             else if (id == 28)
             {
