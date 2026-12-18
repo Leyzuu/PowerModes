@@ -467,7 +467,7 @@ sealed class Resident : Forms.NativeWindow, IDisposable
                         signal.Set();
                     try
                     {
-                        File.WriteAllText(Path.Combine(host.root, "PowerTray-status.txt"), "Tray 2.3.2 ready " + DateTime.Now.ToString("s"));
+                        File.WriteAllText(Path.Combine(host.root, "PowerTray-status.txt"), "Tray 2.3.3 ready " + DateTime.Now.ToString("s"));
                     }
                     catch
                     {

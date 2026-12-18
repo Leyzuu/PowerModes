@@ -26,6 +26,7 @@ obj/
 Panel.appearance
 Panel.tab
 Taskbar.mode
+Taskbar.session
 Shortcuts.enabled
 Shortcuts.keys
 Thumbs.db

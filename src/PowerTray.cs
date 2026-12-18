@@ -13,7 +13,7 @@ using System.Management;
 using D = System.Drawing;
 using Forms = System.Windows.Forms;
 
-[assembly: System.Reflection.AssemblyVersion("2.3.2.0")]
+[assembly: System.Reflection.AssemblyVersion("2.3.3.0")]
 sealed class PowerTray : Form
 {
     static readonly string root = Preferences.DataDirectory;
@@ -1497,7 +1497,7 @@ sealed class PowerTray : Form
             first = false;
             try
             {
-                File.WriteAllText(log, "Panel 2.3.2 - " + names[active] + " - " + looks[look] + " - display after " + unchecked((uint)(Environment.TickCount - bus[PanelLink.Timestamp])) + " ms - " + DateTime.Now.ToString("s"));
+                File.WriteAllText(log, "Panel 2.3.3 - " + names[active] + " - " + looks[look] + " - display after " + unchecked((uint)(Environment.TickCount - bus[PanelLink.Timestamp])) + " ms - " + DateTime.Now.ToString("s"));
             }
             catch
             {

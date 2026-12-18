@@ -13,7 +13,11 @@
 3. Close any running copy using **… → Exit tray**. Run setup as a regular user. **Start at sign-in** is optional.
 4. Click the Pulse icon in the notification area. Check hidden icons if needed. Click again or press Esc to dismiss.
 
-Updates preserve preferences. Open **Leyzu Power Modes** from Start to launch it again. The first launch uses the standard Windows taskbar.
+Updates preserve panel and shortcut preferences. When upgrading the desktop app from 2.3.2, select your taskbar style again once. Open **Leyzu Power Modes** from Start to launch it again. The first launch uses the standard Windows taskbar.
+
+## Desktop and Store builds
+
+Both builds share the same taskbar recovery logic. A detected Explorer restart, version change, unclean exit or style failure pauses custom styling until you choose a style again. The Store build keeps separate preferences and uses Windows Startup apps. See the [MSIX build guide](store/README.md). Run one edition at a time.
 
 ## Pick a profile
 

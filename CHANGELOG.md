@@ -1,5 +1,11 @@
 # Changes
 
+## 2.3.3 - Taskbar recovery and shared MSIX source
+
+- Pause styles after a detected Explorer restart, version change, unexpected exit or failed style operation.
+- Restore the default appearance on exit and resume a custom style only after a clean shutdown on the same Explorer version.
+- Include the MSIX build, privacy disclosure and isolated style tests. Desktop users upgrading from 2.3.2 should select their preferred style again.
+
 ## 2.3.2 — First public release candidate
 
 - Switch Gaming, Creator and Everyday profiles from the tray or custom global shortcuts.

@@ -35,4 +35,4 @@ Use an isolated Windows 11 test machine with a properly signed test copy or a pr
 5. Check that startup defaults to off. Enable it in Windows Startup apps, sign out and back in, verify one tray icon with the panel hidden, then disable it again.
 6. Test update, uninstall and clean reinstall. Run the Windows App Certification Kit and review Partner Center validation before public distribution.
 
-The desktop build still uses the root Build.ps1. Panel appearance choices are available in both builds. Both builds expose taskbar styles. The Store build uses a separate session file and conservative recovery behavior.
+The desktop build still uses the root Build.ps1. Panel appearance choices are available in both builds. Both builds expose taskbar styles. Both builds use the same conservative recovery behavior with independent session files.

@@ -8,7 +8,7 @@ using System.Collections.Generic;
 using System.Drawing;
 
 [assembly: AssemblyTitle("Power Modes Setup")]
-[assembly: AssemblyVersion("2.3.2.0")]
+[assembly: AssemblyVersion("2.3.3.0")]
 class Setup
 {
     internal static readonly string[] files =
@@ -159,7 +159,7 @@ class Setup
             mark.Image = new Bitmap(bitmap);
         form.Controls.Add(mark);
         form.Controls.Add(new Label { Text = "Power Modes", Font = new Font("Segoe UI Semibold", 18), Location = new Point(84, 10), AutoSize = true });
-        form.Controls.Add(new Label { Text = "Windows 11 x64   /   Version 2.3.2", Font = new Font("Segoe UI", 9), ForeColor = Color.DimGray, Location = new Point(87, 44), AutoSize = true });
+        form.Controls.Add(new Label { Text = "Windows 11 x64   /   Version 2.3.3", Font = new Font("Segoe UI", 9), ForeColor = Color.DimGray, Location = new Point(87, 44), AutoSize = true });
         form.Controls.Add(new Label { Text = "Installs for your account and adds a Start menu shortcut.\nYour settings are kept when updating.", Location = new Point(24, 82), Size = new Size(394, 53) });
         var startup = new CheckBox
         {

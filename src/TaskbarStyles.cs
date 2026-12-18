@@ -49,7 +49,6 @@ sealed class TaskbarStyles : IDisposable
     [DllImport("user32.dll")]
     static extern bool EnumWindows(Visitor cb, IntPtr p);
     static readonly string root = AppDomain.CurrentDomain.BaseDirectory;
-#if STORE
     static readonly string prefs = Path.Combine(Preferences.DataDirectory, "Taskbar.session");
     readonly string version;
     bool armed;
@@ -74,9 +73,6 @@ sealed class TaskbarStyles : IDisposable
         try { Preferences.Save(prefs, "paused"); }
         catch (Exception e) { Report("Pause: " + e.GetType().Name); }
     }
-#else
-    static readonly string prefs = Path.Combine(root, "Taskbar.mode");
-#endif
     static readonly string status = Path.Combine(Preferences.DataDirectory, "Taskbar-status.txt");
     readonly uint pid = (uint)Process.GetCurrentProcess().Id;
     static uint Owner(IntPtr h)
@@ -97,13 +93,9 @@ sealed class TaskbarStyles : IDisposable
     public bool Ready { get; private set; }
 
     bool busy;
-#if !STORE
-    int delay;
-#endif
     string last = "";
     public TaskbarStyles()
     {
-#if STORE
         Mode = 4;
         try
         {
@@ -116,9 +108,6 @@ sealed class TaskbarStyles : IDisposable
             Ready = saved == 4;
         }
         catch (Exception e) { Pause(); Report(e.GetType().Name); }
-#else
-        Mode = int.Parse(Preferences.Read(prefs, "4", s => s.Length == 1 && "01234".Contains(s)));
-#endif
     }
 
     void Report(string msg)
@@ -204,24 +193,12 @@ sealed class TaskbarStyles : IDisposable
     {
         if (busy)
             return;
-#if STORE
         if (request < 0 && Mode == 4) return;
         if (request > 4 || request < -1) return;
-#else
-        if (request < 0 && delay > 0)
-        {
-            delay--;
-            return;
-        }
-
-        if (request < 0 && Mode == 4 && Ready)
-            return;
-#endif
         busy = true;
         try
         {
             int style = request < 0 ? Mode : request;
-#if STORE
             if (style == 4)
             {
                 bool restored = Release(true);
@@ -239,15 +216,12 @@ sealed class TaskbarStyles : IDisposable
                 Preferences.Save(prefs, "active");
                 armed = true;
             }
-#endif
             IntPtr bar = FindWindow("Shell_TrayWnd", null);
             uint owner = Owner(bar);
             if (owner == 0 || owner != Owner(GetShellWindow()))
                 throw new InvalidOperationException("Shell");
-#if STORE
             if (shell != 0 && (shell != owner || main != bar))
                 throw new InvalidOperationException("Explorer restarted");
-#endif
             if (main != bar || shell != owner)
                 Release(false);
             if (style != 4 && service == null)
@@ -297,22 +271,9 @@ sealed class TaskbarStyles : IDisposable
                 summary.Append(" | " + h + "=" + action);
             }
 
-#if !STORE
-            if (style == 4 && service != null)
-            {
-                service.RestoreAllTaskbarsToDefault();
-                Release(false);
-            }
-
-            if (request >= 0)
-                Preferences.Save(prefs, style.ToString());
-#endif
             previous = next;
             Mode = style;
             Ready = true;
-#if !STORE
-            delay = 0;
-#endif
             Note = bars.Count == 1 ? "1 taskbar" : "All " + bars.Count + " taskbars";
             Note += "  \u00b7  " + (style == 4 ? "Windows default" : "Power Modes");
             Report(summary.ToString());
@@ -320,11 +281,7 @@ sealed class TaskbarStyles : IDisposable
         catch (Exception e)
         {
             Ready = false;
-#if STORE
             Pause();
-#else
-            delay = 14;
-#endif
             Note = e.Message == "Conflict" ? "Close TranslucentTB, then retry." : "Style unavailable. Click a style to retry.";
             Report(e.GetType().Name + " " + e.HResult.ToString("X"));
             Release(true);
@@ -369,14 +326,10 @@ sealed class TaskbarStyles : IDisposable
 
     public void Dispose()
     {
-#if STORE
         if (!Release(true)) { Pause(); return; }
         if (!armed) return;
         armed = false;
         try { Preferences.Save(prefs, Mode + "|" + version); }
         catch (Exception e) { Pause(); Report(e.GetType().Name); }
-#else
-        Release(true);
-#endif
     }
 }
