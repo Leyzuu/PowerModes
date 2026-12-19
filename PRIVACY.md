@@ -1,5 +1,7 @@
 # Privacy
 
+Power Modes saves recent extended layouts in Extended.layout on this device. The file contains display identifiers, positions, resolutions and refresh rates. Display changes can persist in Windows after the app closes. Layout data is not sent to the developer.
+
 Power Modes runs locally. The app and installer contain no analytics, advertising, automatic update service or account sign-in. The desktop app checks the public GitHub Releases API once per day while running and when requested. GitHub receives the network request, IP address and Power Modes version. No settings or hardware readings are sent. Disable daily checks in Settings > Check for updates. Update now opens the official release page in your browser. Building from source may contact GitHub for the pinned TranslucentTB dependency. Windows can independently check signatures and downloaded files.
 
 The tray registers configured shortcuts with Windows. It does not record a stream of keystrokes. The editor reads combinations while you assign them. The panel reads Windows power settings, display identifiers, brightness, system CPU and memory usage, battery status and a reported thermal zone. Dynamic taskbar styling checks window handles, classes, visibility and monitor positions.

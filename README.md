@@ -42,6 +42,7 @@ These presets change Windows power modes. They do not overclock your hardware. G
 The demo uses rendered UI and sample readings. The footer shows system usage and a Windows thermal zone, which may differ from CPU temperature.
 
 - **Brightness** controls the built-in panel through WMI and compatible external monitors through DDC/CI. Scroll for additional displays. Enable DDC/CI in the monitor menu if needed. Some docks, cables and panels do not support it.
+- **Project → Manage displays** lets you identify screens, enable or disable them, choose a main screen and select supported refresh rates. Use Extend to adjust rates independently. Select **Keep** within 15 seconds to confirm. If the connected displays change during confirmation, review the new layout before applying again.
 - **Taskbar** offers Dynamic, Clear, Acrylic (tinted blur), Blur and Windows. Auto-hide changes the Windows setting. Custom styles use [ExplorerTAP](THIRD-PARTY.md) inside Explorer. Avoid running another taskbar styling tool at the same time.
 - **Appearance** offers System, Light, Dark, Transparent and Blur. Windows accessibility settings can limit effects. The custom-drawn panel supports keyboard navigation but has limited screen-reader support.
 

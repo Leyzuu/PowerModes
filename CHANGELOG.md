@@ -1,5 +1,13 @@
 # Changes
 
+## 2.3.3 build 3 - Display controls
+
+- Identify connected displays, choose the main screen and select supported refresh rates for independent active displays.
+- Match brightness controls to active displays, including external-only setups.
+- Preserve existing screen positions when extending the desktop. Restore the original main display after an off/on undo unless another was explicitly selected.
+- Detect mirror changes and cancel stale confirmations when the connected displays change.
+- Add repeatable display regression and stress tests with `./tests/Test.ps1 -Stress`.
+
 ## 2.3.3 build 2 - Update notifications
 
 - Add channel-specific daily checks, a manual check, a 24-hour reminder, opt-out and a one-time upgrade notice. Installation remains user-controlled.

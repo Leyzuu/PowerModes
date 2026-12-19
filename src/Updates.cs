@@ -14,7 +14,7 @@ static class Updates
     static readonly string stamp = Path.Combine(data,"UpdateCheck.utc");
     static readonly string disabled = Path.Combine(data,"Updates.off");
     static readonly string seen = Path.Combine(data,"Updates.version");
-    const string changes = "Daily update alerts and manual checks are here. Custom taskbar styles pause after Explorer restarts or errors. Select a style again to resume.";
+    const string changes = "Open Project > Manage displays to identify screens, choose your main display and adjust refresh rates. Confirm changes within 15 seconds.";
 #if STORE
     const string channel = "Microsoft Store";
     const string destination = "ms-windows-store://pdp/?ProductId=9NJZ099HBR0C";
@@ -31,7 +31,6 @@ static class Updates
 #else
     const string channel = "GitHub";
     static string destination;
-    const int BuildNumber = 2;
     static bool previewRelease;
 
     [System.Runtime.Serialization.DataContract]
@@ -81,7 +80,7 @@ static class Updates
             using (var stream = response.GetResponseStream())
             {
                 if (response.StatusCode!=System.Net.HttpStatusCode.OK) throw new InvalidDataException();
-                string tag=FindUpdate(stream,new Version(Current.Major,Current.Minor,Current.Build,BuildNumber));
+                string tag=FindUpdate(stream,Current);
                 if (tag==null) return false;
                 destination = "https://github.com/Leyzuu/PowerModes/releases/tag/"+tag;
                 return true;
@@ -143,7 +142,7 @@ static class Updates
                 form.MinimizeBox=false;
                 form.StartPosition=FormStartPosition.CenterScreen;
                 form.Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-                var title=new Label { Text="What's new in "+Current.ToString(3), Font=new Font("Segoe UI",15,FontStyle.Bold), Location=new Point(22,16), Size=new Size(385,35) };
+                var title=new Label { Text="What's new in "+Current.ToString(3)+(Current.Revision>0 ? " Build "+Current.Revision : ""), Font=new Font("Segoe UI",15,FontStyle.Bold), Location=new Point(22,16), Size=new Size(385,35) };
                 var notes=new Label { Text=changes, Location=new Point(24,59),Size=new Size(380,82) };
                 var status=new Label { Text="Checking "+channel+"...", Location=new Point(24,150),Size=new Size(380,49) };
                 var daily=new CheckBox { Text="Check "+channel+" daily for updates",Checked=!File.Exists(disabled),Location=new Point(22,206),Size=new Size(383,30) };

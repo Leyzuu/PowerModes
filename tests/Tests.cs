@@ -18,17 +18,35 @@ static class Tests
         return File.ReadAllBytes(first).SequenceEqual(File.ReadAllBytes(second));
     }
 
-    static void Main(string[] args)
+    static int Main(string[] args)
     {
+        try { Run(args); return 0; }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine("FAIL " + ex);
+            return 1;
+        }
+    }
+
+    static void Run(string[] args)
+    {
+        DisplayTests.Run();
+        if (args.Length > 1 && args[1] == "True")
+            foreach (int seed in new[] { 41, 223, 1920, 2026, 10001 })
+                DisplayStress.Run(seed, 10000);
         string root = AppDomain.CurrentDomain.BaseDirectory;
         var installed = new Version(2,3,3,2);
-        Check(Updates.ParseTag("v2.3.3-build.2") == installed, "Current build");
+        var released = AssemblyName.GetAssemblyName(Path.Combine(args[0],"PowerTray.exe")).Version;
+        Check(Updates.ParseTag("v2.3.3-build.3") == released, "Desktop build matches release tag");
+        Check(Updates.ParseTag("v2.3.3-build.2") == installed, "Previous build");
         Check(Updates.ParseTag("v2.3.3") < installed && Updates.ParseTag("v2.3.4") > installed, "Version ordering");
         Check(Updates.ParseTag("v2.3.4/../../") == null && Updates.ParseTag("v2.3.4?x") == null, "Reject invalid tags");
         string feed = "[{\"tag_name\":\"v4.0.0\",\"draft\":true},{\"tag_name\":\"v2.3.3-build.3\",\"prerelease\":true},{\"tag_name\":\"v2.3.1\"}]";
         using (var json = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(feed)))
         {
             Check(Updates.FindUpdate(json, installed) == "v2.3.3-build.3", "Ignore draft, select newer pre-release");
+            json.Position=0;
+            Check(Updates.FindUpdate(json, released) == null, "Do not offer build 3 to itself");
             json.Position=0;
             Check(Updates.FindUpdate(json, new Version(2,3,4,0)) == null, "Do not prompt for older versions");
         }

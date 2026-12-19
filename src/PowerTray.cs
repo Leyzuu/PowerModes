@@ -13,8 +13,12 @@ using System.Management;
 using D = System.Drawing;
 using Forms = System.Windows.Forms;
 
+#if STORE
 [assembly: System.Reflection.AssemblyVersion("2.3.3.0")]
-sealed class PowerTray : Form
+#else
+[assembly: System.Reflection.AssemblyVersion("2.3.3.3")]
+#endif
+sealed partial class PowerTray : Form
 {
     static readonly string root = Preferences.DataDirectory;
     static readonly string log = Path.Combine(root, "PowerTray-status.txt");
@@ -555,7 +559,9 @@ sealed class PowerTray : Form
         using (var frame = Round(12, 12, 368, high - 24, r))
             g.FillPath(bg, frame);
         Outline(12, 12, 368, high - 24, r, Gray(255, dark ? 56 : 218));
-        if (editKeys)
+        if (project)
+            ProjectPage();
+        else if (editKeys)
             KeyPage();
         else if (options)
             Settings();
@@ -568,7 +574,7 @@ sealed class PowerTray : Form
             Outline(q.X - 1, q.Y - 1, q.Width + 2, q.Height + 2, 10, ink);
         }
 
-        if (error.Length > 0)
+        if (error.Length > 0 && !managing)
         {
             Box(25, high - 54, 342, 36, 12, accent);
             TextAt(error, 34, high - 54, 324, 36, 12, inverse, false, 1);
@@ -678,7 +684,8 @@ sealed class PowerTray : Form
         }
 
         TextAt(caption, 26, 188, 340, 25, 12, sub, false, 1);
-        TextAt("Brightness", 31, 223, 208, 34, 15, ink, true);
+        TextAt("Brightness", 31, 223, 95, 34, 15, ink, true);
+        ProjectButton(lights.Count > rows ? 124 : 265, 225);
         if (lights.Count > rows)
         {
             TextAt((offset + 1) + "–" + (offset + rows) + " of " + lights.Count, 208, 223, 90, 34, 12, sub, false, 2);
@@ -703,7 +710,7 @@ sealed class PowerTray : Form
             TextAt(d.Name, 54, y - 10, 96, 30, 13, ink);
             if (d.Percent < 0)
             {
-                TextAt("Check DDC/CI", 163, y - 10, 198, 30, 12, sub, false, 2);
+                TextAt(d.Internal ? "Unavailable" : "Check DDC/CI", 163, y - 10, 198, 30, 12, sub, false, 2);
                 continue;
             }
 
@@ -731,9 +738,120 @@ sealed class PowerTray : Form
         TextAt(value, x + w, y + 1, 48, 48, 12, ink, true);
     }
 
+    bool project;
+    int layoutMode = -1, seconds;
+    long revertAt;
+    PanelLight.Layout previous;
+    List<PanelLight.Output> confirmation;
+    static readonly string[] layouts = { "PC screen only", "Duplicate", "Extend", "Second screen only" };
+    static readonly string[] descriptions = { "Use just the PC display", "Show the same picture on both screens", "Spread your desktop across displays", "Use only the external display" };
+
+    void ProjectButton(int x, int y)
+    {
+        bool hot = HitBox(40, x, y, 96, 29, "Switch displays (Win + P)");
+        Box(x, y, 96, 29, 14, hot ? line : card);
+        IconAt("\uE7F4", x + 8, y, 20, 29, 14, ink);
+        TextAt("Project", x + 32, y, 51, 29, 12, ink, true);
+        IconAt("\uE76C", x + 77, y, 14, 29, 10, sub);
+    }
+
+    void ProjectPage()
+    {
+        if (previous != null || (preview && seconds > 0))
+        {
+            IconAt("\uE7F4", 31, 62, 330, 58, 40, ink);
+            TextAt("Keep these display settings?", 31, 138, 330, 32, 18, ink, true, 1);
+            TextAt("Reverting in " + seconds + " seconds", 31, 175, 330, 28, 14, sub, false, 1);
+            Box(66, 222, 260, 4, 2, line);
+            Box(66, 222, 260f * seconds / 15, 4, 2, accent);
+            for (int i = 0; i < 2; i++)
+            {
+                int x = 31 + i * 170;
+                bool hot = HitBox(46 + i, x, 258, 160, 44);
+                Box(x, 258, 160, 44, 15, i == 1 ? accent : hot ? line : card);
+                TextAt(i == 1 ? "Keep" : "Revert", x, 258, 160, 44, 14, i == 1 ? inverse : ink, true, 1);
+            }
+            return;
+        }
+        if (managing) { ManagePage(); return; }
+        if (HitBox(41, 29, 28, 36, 36, "Back")) Box(29, 28, 36, 36, 18, line);
+        IconAt("\uE72B", 29, 28, 36, 36, 16, ink);
+        TextAt("Project", 74, 28, 180, 36, 18, ink, true);
+        TextAt("Win + P", 254, 28, 98, 36, 12, sub, false, 2);
+        int step = (high - 158) / 4;
+        for (int i = 0; i < 4; i++)
+        {
+            int y = 76 + i * step;
+            bool on = layoutMode == i, hot = HitBox(42 + i, 31, y, 330, step - 6);
+            Color c = on ? inverse : ink;
+            Box(31, y, 330, step - 6, 14, on ? accent : hot ? line : card);
+            int mid = y + (step - 6) / 2;
+            for (int j = 0; j < 2; j++)
+            {
+                int x = 44 + j * 19;
+                bool enabled = j == 0 ? i != 3 : i != 0;
+                Color stroke = enabled ? c : Color.FromArgb(90, c);
+                Outline(x, mid - 7, 16, 12, 2, stroke);
+                Box(x + 3, mid + 7, 10, 1, 0, stroke);
+                if (enabled) TextAt(i == 2 && j == 1 ? "2" : "1", x, mid - 8, 16, 14, 9, c, true, 1);
+            }
+            TextAt(layouts[i], 94, mid - 21, 226, 22, 14, c, true);
+            TextAt(descriptions[i], 94, mid, 234, 20, 11, on ? c : sub);
+            if (on) IconAt("\uE73E", 327, y, 26, step - 6, 15, c);
+        }
+        ManageLink();
+    }
+
+    static int CurrentLayout()
+    {
+        var layout = PanelLight.Layout.Read();
+        return layout == null ? -1 : layout.Mode;
+    }
+
+    void BeginConfirmation(PanelLight.Layout old)
+    {
+        confirmation = PanelLight.Layout.Connected();
+        if (!PanelLight.Output.SameHardware(displays,confirmation))
+        {
+            confirmation = null;
+            error = PanelLight.Layout.Changed;
+            LoadDisplays();
+            return;
+        }
+        previous = old;
+        seconds = 15;
+        revertAt = Now + 15000;
+        focus = pressed = hover = -1;
+        disconnectedAt = 0;
+        InvalidateDisplays();
+        screen = Screen.FromPoint(anchor);
+        Reflow();
+        pendingSensors = true;
+    }
+
+    void FinishLayout(bool keep, bool changed = false)
+    {
+        var old = previous;
+        var expected = confirmation;
+        previous = null;
+        confirmation = null;
+        focus = pressed = hover = -1;
+        if (changed) error = PanelLight.Layout.Changed;
+        else if (old != null)
+            error = PanelLight.Layout.Confirm(expected, keep && Now < revertAt, PanelLight.Layout.Connected,
+                () => (!managing && CurrentLayout() != 2) || PanelLight.Layout.SaveCurrent(expected), old.Restore);
+        LoadDisplays();
+        InvalidateDisplays();
+        screen = Screen.FromPoint(anchor);
+        Reflow();
+        pendingSensors = true;
+        remapAt = Now + 900;
+    }
+
     void Settings()
     {
         TextAt("Settings", 31, 28, 200, 38, 18, ink, true);
+        ProjectButton(186, 32);
         HitBox(20, 293, 31, 68, 32);
         Box(293, 31, 68, 32, 16, accent);
         TextAt("Done", 293, 31, 68, 32, 13, inverse, true, 1);
@@ -917,7 +1035,7 @@ sealed class PowerTray : Form
         v.writing = true;
         try
         {
-            while (!quit)
+            while (!quit && lights.Contains(v))
             {
                 int rev = v.seq, target = v.value;
                 bool ok = false;
@@ -938,7 +1056,7 @@ sealed class PowerTray : Form
                 if (!ok)
                 {
                     await Task.Delay(100);
-                    if (rev != v.seq)
+                    if (rev != v.seq || !lights.Contains(v))
                         continue;
                     try
                     {
@@ -978,7 +1096,31 @@ sealed class PowerTray : Form
         error = "";
         try
         {
-            if (id == 0 || id == 1)
+            if (previous != null)
+                FinishLayout(id == 47);
+            else if (project && (managing || id == 48))
+                ManageClick(id);
+            else if (id == 40 || id == 41)
+            {
+                project = id == 40;
+                if (project) LoadDisplays();
+                focus = -1;
+                Animate(3);
+            }
+            else if (project && id >= 42 && id <= 45)
+            {
+                var old = PanelLight.Layout.Read();
+                int mode = id - 42;
+                if (old == null) error = "Cannot read this layout. Use Win + P.";
+                else if (old.Mode == mode) layoutMode = mode;
+                else
+                {
+                    error = old.SwitchTo(mode);
+                    if (error == "") BeginConfirmation(old);
+                    else layoutMode = CurrentLayout();
+                }
+            }
+            else if (id == 0 || id == 1)
             {
                 taskTab = id == 1;
                 Preferences.Save(tabFile, taskTab ? "1" : "0");
@@ -1161,7 +1303,9 @@ sealed class PowerTray : Form
 
     protected override void OnMouseWheel(MouseEventArgs e)
     {
-        if (!options && lights.Count > rows)
+        if (managing && previous == null && (picking == null ? displays.Count > 4 : choices.Count > 6))
+            ClickItem(e.Delta > 0 ? 53 : 54);
+        else if (!options && !project && lights.Count > rows)
             ScrollList(e.Delta > 0 ? -1 : 1);
         else
             base.OnMouseWheel(e);
@@ -1201,13 +1345,22 @@ sealed class PowerTray : Form
 
         if (key == Keys.Escape)
         {
-            if (options)
+            if (project)
+                ClickItem(previous != null ? 46 : managing ? 49 : 41);
+            else if (options)
                 ClickItem(20);
             else
                 Dismiss();
             return true;
         }
 
+        if (project && !managing && previous == null && (key == Keys.Up || key == Keys.Down))
+        {
+            int index = focus >= 42 && focus <= 45 ? focus - 42 : layoutMode;
+            focus = 42 + (index + (key == Keys.Up ? 3 : 1)) % 4;
+            Draw();
+            return true;
+        }
         if (hits.Count == 0)
             return base.ProcessCmdKey(ref msg, key);
         if (key == Keys.Tab || key == (Keys.Shift | Keys.Tab))
@@ -1382,6 +1535,8 @@ sealed class PowerTray : Form
 
     void Dismiss()
     {
+        HideNumbers();
+        if (previous != null) FinishLayout(false);
         if (!Visible || motion == 2)
             return;
         if (recording >= 0)
@@ -1444,6 +1599,22 @@ sealed class PowerTray : Form
         disconnectedAt = 0;
     }
 
+    void InvalidateDisplays()
+    {
+        ++scanId; // An older scan may still be blocked on a slow DDC response.
+        scanning = true;
+        lights.Clear();
+        offset = 0;
+        if (drag >= 0)
+        {
+            drag = -1;
+            Capture = false;
+        }
+        if (pressed >= 100) pressed = -1;
+        if (focus >= 100) focus = -1;
+        if (hover >= 100) hover = -1;
+    }
+
     void OnDisplayChange(object sender, EventArgs e)
     {
         if (!IsHandleCreated || IsDisposed)
@@ -1452,10 +1623,18 @@ sealed class PowerTray : Form
         {
             BeginInvoke(new Action(delegate
             {
+                if (IsDisposed || quit) return;
+                if (project && Visible)
+                {
+                    if (previous == null) LoadDisplays();
+                    else refreshAt = Now + 350;
+                }
+                InvalidateDisplays();
                 if (Visible)
                 {
                     screen = Screen.FromPoint(anchor);
-                    remapAt = Now + 700;
+                    pendingSensors = true;
+                    remapAt = Now + 900; // retry once when waking monitors have settled
                     Reflow();
                     Draw();
                 }
@@ -1468,13 +1647,17 @@ sealed class PowerTray : Form
 
     void Reveal()
     {
+        managing = false;
+        picking = null;
+        project = false;
         editKeys = false;
         opening = true;
         disconnectedAt = 0;
         pressed = hover = focus = drag = -1;
         options = false;
         error = "";
-        offset = 0;
+        InvalidateDisplays();
+        remapAt = 0;
         anchor = Forms.Cursor.Position;
         screen = Screen.FromPoint(anchor);
         int enabled;
@@ -1485,7 +1668,6 @@ sealed class PowerTray : Form
         lastIdle = lastTotal = 0;
         cpu = "...";
         Stats();
-        scanning = true;
         Reflow();
         Bounds = new Rectangle(origin, new Size(Px(392), Px(high)));
         motion = 1;
@@ -1526,6 +1708,7 @@ sealed class PowerTray : Form
 
     void Step()
     {
+        DisplayTick();
         if (quit)
             return;
         if (bus[PanelLink.Online] == 0 || host.HasExited)
@@ -1567,6 +1750,17 @@ sealed class PowerTray : Form
             return;
         }
 
+        if (previous != null)
+        {
+            int left = (int)Math.Max(0, (revertAt - Now + 999) / 1000);
+            if (seconds != left)
+            {
+                seconds = left;
+                if (left == 0) FinishLayout(false);
+                Draw();
+            }
+            disconnectedAt = 0;
+        }
         if (disconnectedAt > 0 && Now >= disconnectedAt && Forms.Control.MouseButtons == MouseButtons.None)
         {
             disconnectedAt = 0;
@@ -1645,6 +1839,7 @@ sealed class PowerTray : Form
         }
 
         base.OnFormClosing(e);
+        if (!e.Cancel && previous != null) FinishLayout(false);
     }
 
     protected override void Dispose(bool disposing)
@@ -1655,6 +1850,7 @@ sealed class PowerTray : Form
             if (!preview)
                 Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= OnDisplayChange;
             tick.Dispose();
+            HideNumbers();
             tip.Dispose();
             if (frost != null)
                 frost.Dispose();
@@ -1702,6 +1898,25 @@ sealed class PowerTray : Form
         scale = 2;
         look = mode.Contains("dark") ? 2 : 1;
         options = mode.Contains("menu");
+        project = mode.Contains("project");
+        managing = mode.Contains("manage");
+        if (project)
+        {
+            for (int i=0; i<(mode.Contains("four") ? 4 : mode.Contains("three") ? 3 : 2); i++)
+            {
+                bool on = i<3;
+                uint hz = i==0 ? 60u : i==1 ? 100u : 144u;
+                displays.Add(new PanelLight.Output { Name = new[]{"Laptop","Desk display","Studio display","Studio display"}[i],
+                    Active=on, Enabled=on, Primary=i==1, Main=i==1, Width=1920, Height=1080, Hz=hz, Selected=i==2 ? 120u : hz });
+            }
+            if (mode.Contains("rates"))
+            {
+                picking = displays[1];
+                choices = new List<uint> { 50,59,60,85,100 };
+            }
+        }
+        layoutMode = 3;
+        seconds = mode.Contains("confirm") ? 12 : 0;
         editKeys = mode.Contains("edit");
         taskTab = mode.Contains("styles");
         style = 1;
@@ -1723,7 +1938,8 @@ sealed class PowerTray : Form
         }
 
         Draw();
-        bitmap.Save(Path.Combine(root, "Preview" + (dark ? "Dark" : "Light") + (editKeys ? "Keys" : options ? "Menu" : taskTab ? "Taskbar" : rows == 4 ? "Four" : "") + ".png"), ImageFormat.Png);
+        string screenName = picking != null ? "Rates" : managing ? "Manage" + displays.Count : project ? seconds > 0 ? "Confirm" : "Project" : editKeys ? "Keys" : options ? "Menu" : taskTab ? "Taskbar" : rows == 4 ? "Four" : "";
+        bitmap.Save(Path.Combine(root, "Preview" + (dark ? "Dark" : "Light") + screenName + ".png"), ImageFormat.Png);
     }
 
     public static int RunPanel(string[] args)

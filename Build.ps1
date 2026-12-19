@@ -21,7 +21,7 @@ try {
     $common = @('/nologo','/optimize+','/warnaserror+','/platform:x64','/target:winexe','/win32icon:assets\PowerModes.ico','/reference:Microsoft.CSharp.dll')
     $app = 'out\PowerTray.exe'
     $setup = 'out\PowerModes-Setup-x64.exe'
-    $sources = 'src\PowerTray.cs','src\Updates.cs','src\Resident.cs','src\LaptopPower.cs','src\PanelLight.cs','src\TaskbarStyles.cs','src\Preferences.cs'
+    $sources = 'src\PowerTray.cs','src\Updates.cs','src\Resident.cs','src\LaptopPower.cs','src\PanelLight.cs','src\Displays.cs','src\ManageDisplays.cs','src\TaskbarStyles.cs','src\Preferences.cs'
     & $compiler @common /main:Resident /r:System.Runtime.Serialization.dll /reference:System.Management.dll "/out:$app" /resource:assets\Pulse16.png,Pulse16.png /resource:assets\Pulse48.png,Pulse48.png @sources
     if ($LASTEXITCODE) { throw 'App compilation failed' }
     Copy-Item -LiteralPath $dll,'assets\PowerModes.ico' -Destination out -Force
