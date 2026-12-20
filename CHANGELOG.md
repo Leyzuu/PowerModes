@@ -1,5 +1,10 @@
 # Changes
 
+## 2.3.3 build 4 - Taskbar style at sign-in
+
+- Save the selected taskbar style when Windows confirms shutdown or sign-out. Resume monitoring if shutdown is cancelled.
+- Wait up to 30 tray checks for Explorer to become available at startup. Keep recovery protections after crashes and Explorer version changes.
+
 ## 2.3.3 build 3 - Display controls
 
 - Identify connected displays, choose the main screen and select supported refresh rates for independent active displays.

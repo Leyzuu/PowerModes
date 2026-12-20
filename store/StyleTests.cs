@@ -77,6 +77,41 @@
             mock.failRestore = true;
             t.Dispose();
             Check(new TaskbarStyles().Mode == 4, "Failed cleanup cannot resume");
+            for (int mode = 0; mode <= 4; mode++)
+            {
+                t = new TaskbarStyles();
+                t.Refresh(mode);
+                Check(t.Ready && t.Mode == mode, "Selected style " + mode);
+                t.EndSession();
+                t.Refresh((mode + 1) % 5);
+                t.Dispose();
+                t = new TaskbarStyles();
+                Check(t.Mode == mode, "Confirmed shutdown persisted style " + mode);
+                if (mode != 4)
+                {
+                    Check(t.WaitingForShell(0, 1) && t.WaitingForShell(1, 0)
+                        && !t.WaitingForShell(1, 2), "Wait only for missing handles");
+                    for (int i = 2; i < 30; ++i)
+                        if (!t.WaitingForShell(0, 0)) throw new Exception("Early timeout");
+                    Check(!t.WaitingForShell(0, 0), "Bounded startup wait");
+                }
+                t.Refresh();
+                Check(t.Ready && t.Mode == mode, "Sign-in restored style " + mode);
+                t.Dispose();
+            }
+            t = new TaskbarStyles();
+            t.Refresh(1);
+            t.Refresh(3);
+            t.EndSession();
+            Check(new TaskbarStyles().Mode == 3, "Last selection survives without Dispose");
+            t.Dispose();
+            t = new TaskbarStyles();
+            t.Refresh();
+            t.shell++;
+            t.Refresh();
+            t.EndSession();
+            Check(File.ReadAllText(prefs) == "paused", "Session end preserves crash protection");
+            t.Dispose();
             foreach (var value in new[] { "1|old-build", "active", "bad", "paused" })
             {
                 File.WriteAllText(prefs, value);

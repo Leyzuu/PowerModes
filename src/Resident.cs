@@ -229,6 +229,25 @@ sealed class Resident : Forms.NativeWindow, IDisposable
 
     protected override void WndProc(ref Forms.Message msg)
     {
+        // Explorer can disappear before the tray's normal Dispose runs.
+        const int WM_QUERYENDSESSION = 0x0011, WM_ENDSESSION = 0x0016;
+        if (msg.Msg == WM_QUERYENDSESSION)
+        {
+            timer.Stop();
+            msg.Result = new IntPtr(1);
+            return;
+        }
+        if (msg.Msg == WM_ENDSESSION)
+        {
+            if (msg.WParam != IntPtr.Zero)
+            {
+                timer.Stop();
+                styles.EndSession();
+            }
+            else timer.Start(); // Shutdown was cancelled.
+            msg.Result = IntPtr.Zero;
+            return;
+        }
         if (msg.Msg == 0x312)
         {
             int i = msg.WParam.ToInt32() - 700;
@@ -413,7 +432,8 @@ sealed class Resident : Forms.NativeWindow, IDisposable
     Resident(EventWaitHandle request)
     {
         open = request;
-        CreateHandle(new Forms.CreateParams { Caption = "Power Modes tray", Parent = new IntPtr(-3) });
+        // A message-only window misses session broadcasts. Keep this top-level window hidden.
+        CreateHandle(new Forms.CreateParams { Caption = "Power Modes tray" });
         tray.Icon = PulseIcon();
         Detect();
         tray.MouseDown += delegate

@@ -16,7 +16,7 @@ using Forms = System.Windows.Forms;
 #if STORE
 [assembly: System.Reflection.AssemblyVersion("2.3.3.0")]
 #else
-[assembly: System.Reflection.AssemblyVersion("2.3.3.3")]
+[assembly: System.Reflection.AssemblyVersion("2.3.3.4")]
 #endif
 sealed partial class PowerTray : Form
 {

@@ -51,7 +51,8 @@ sealed class TaskbarStyles : IDisposable
     static readonly string root = AppDomain.CurrentDomain.BaseDirectory;
     static readonly string prefs = Path.Combine(Preferences.DataDirectory, "Taskbar.session");
     readonly string version;
-    bool armed;
+    bool armed, ending;
+    int startupWait;
 
     // Only a clean exit on the same Explorer build permits automatic reuse.
     // Never read a backup here: it could resurrect an older opt-in.
@@ -189,9 +190,20 @@ sealed class TaskbarStyles : IDisposable
 
     [DllImport("user32.dll")]
     static extern IntPtr GetForegroundWindow();
+
+    // The tray pumps once per second. Only defer the initial automatic
+    // connection while Windows is still creating the desktop or taskbar.
+    bool WaitingForShell(uint owner, uint desktop)
+    {
+        if (armed || Ready || (owner != 0 && desktop != 0) || startupWait >= 30)
+            return false;
+        startupWait++;
+        return true;
+    }
+
     public void Refresh(int request = -1)
     {
-        if (busy)
+        if (busy || ending)
             return;
         if (request < 0 && Mode == 4) return;
         if (request > 4 || request < -1) return;
@@ -210,16 +222,19 @@ sealed class TaskbarStyles : IDisposable
                 return;
             }
             if (String.IsNullOrEmpty(version)) throw new InvalidDataException();
+            IntPtr bar = FindWindow("Shell_TrayWnd", null);
+            uint owner = Owner(bar);
+            uint desktop = Owner(GetShellWindow());
+            if (request < 0 && WaitingForShell(owner, desktop))
+                return;
+            if (owner == 0 || owner != desktop)
+                throw new InvalidOperationException("Shell");
             if (!armed)
             {
                 // Write before contacting Explorer, even on automatic resume.
                 Preferences.Save(prefs, "active");
                 armed = true;
             }
-            IntPtr bar = FindWindow("Shell_TrayWnd", null);
-            uint owner = Owner(bar);
-            if (owner == 0 || owner != Owner(GetShellWindow()))
-                throw new InvalidOperationException("Shell");
             if (shell != 0 && (shell != owner || main != bar))
                 throw new InvalidOperationException("Explorer restarted");
             if (main != bar || shell != owner)
@@ -324,12 +339,26 @@ sealed class TaskbarStyles : IDisposable
         return restored;
     }
 
-    public void Dispose()
+    // WM_ENDSESSION is the last reliable opportunity to persist a confirmed
+    // preference. Avoid calling a potentially shutting-down Explorer here.
+    public void EndSession()
     {
-        if (!Release(true)) { Pause(); return; }
-        if (!armed) return;
+        ending = true;
+        if (busy || !Ready || !armed) return;
+        SaveSelection();
+    }
+
+    void SaveSelection()
+    {
         armed = false;
         try { Preferences.Save(prefs, Mode + "|" + version); }
         catch (Exception e) { Pause(); Report(e.GetType().Name); }
+    }
+
+    public void Dispose()
+    {
+        if (ending) { Release(false); return; }
+        if (!Release(true)) { Pause(); return; }
+        if (armed) SaveSelection();
     }
 }
