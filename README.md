@@ -3,10 +3,10 @@
 ![Power Modes on Windows 11 with the power and taskbar panels side by side](docs/images/power-modes.png)
 
 <p align="center">
-  <a href="https://github.com/Leyzuu/PowerModes/releases/tag/v2.3.3-build.4"><img src="docs/images/download.png" width="252" alt="Get the GitHub preview"></a>
+  <a href="https://github.com/Leyzuu/PowerModes/releases/tag/v2.3.3-build.4"><img src="docs/images/download.png" width="252" alt="Download for Windows — Windows 11 · x64 · Free"></a>
   <a href="#microsoft-store"><img src="docs/images/store.png" width="252" alt="Microsoft Store status"></a>
 </p>
-<p align="center"><strong>Windows 11 x64</strong> · Public preview 2.3.3 Build 4 · GPL-3.0-only</p>
+<p align="center"><strong>Public preview 2.3.3 Build 4</strong> · GPL-3.0-only</p>
 
 Switch from a plugged-in gaming setup to a battery-saving profile, dim an external display or extend your desktop without leaving the notification area. Click the Power Modes icon or press **Ctrl + Alt + Shift + Space**.
 
