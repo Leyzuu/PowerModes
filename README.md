@@ -8,8 +8,10 @@
 
 ## Install
 
+**[Code signing policy](SECURITY.md#code-signing-policy)** · [Privacy](PRIVACY.md)
+
 1. Open **Releases** on the repository page. Download **PowerModes-Setup-x64.exe** and **SHA256SUMS.txt** from the same release.
-2. Check the installer hash with `Get-FileHash .\PowerModes-Setup-x64.exe -Algorithm SHA256`. Compare every digit with the manifest. This is an unsigned build. If the source or file is unfamiliar, review the code and build locally.
+2. Check the installer hash with `Get-FileHash .\PowerModes-Setup-x64.exe -Algorithm SHA256`. Compare every digit with the manifest. Stop if the hash differs. Desktop build 2.3.3 build 4 is unsigned. For future releases with a GitHub provenance attestation, follow the verification steps in the code signing policy.
 3. Close any running copy using **… → Exit tray**. Run setup as a regular user. **Start at sign-in** is optional.
 4. Click the Pulse icon in the notification area. Check hidden icons if needed. Click again or press Esc to dismiss.
 

@@ -2,6 +2,23 @@
 
 Report security concerns through **Security → Report a vulnerability** if available. If private reporting is unavailable, open an issue requesting a private contact channel without posting technical details. Do not include passwords, exploit code, logs or identifiable screenshots in public issues. Please include the affected version, Windows build, impact and minimal steps in a private report. Fixes target the latest release.
 
+## Code signing policy
+
+The GitHub desktop installer and PowerTray in v2.3.3-build.4 are unsigned. No signing provider has approved this project yet. A signature on the bundled ExplorerTAP library covers that library alone. See [Privacy](PRIVACY.md) for update checks and local data.
+
+The repository owner [Leyzuu](https://github.com/Leyzuu) maintains the code, reviews external contributions and is responsible for approving desktop releases. Release approval must cover the exact commit, the dependency pins and the final installer. Never sign files supplied through an issue or an untrusted fork.
+
+For a release advertising GitHub build provenance, use GitHub CLI in the download directory:
+
+```powershell
+gh attestation verify .\PowerModes-Setup-x64.exe --repo Leyzuu/PowerModes --signer-workflow Leyzuu/PowerModes/.github/workflows/build.yml --source-ref refs/heads/main
+Get-AuthenticodeSignature .\PowerModes-Setup-x64.exe | Format-List Status,SignerCertificate,TimeStamperCertificate
+```
+
+Compare the verified source commit with the release. If verification fails or the release claims a signature that is missing or unexpected, stop and report the discrepancy. GitHub provenance identifies a build workflow. It cannot establish a Windows publisher identity or guarantee that a file is safe. Older releases have no retroactive attestations.
+
+See [Desktop release procedure](docs/desktop-release.md) for required build checks and signing order.
+
 ## Trust boundaries
 
 - Use a standard user account. The installer writes to the current user's local application directory and creates a Start menu shortcut. Sign-in is opt-in. Neither the app nor the installer is code-signed.
