@@ -1,31 +1,45 @@
-<p align="center"><img src="assets/Pulse128.png" alt="Power Modes icon" width="84"></p>
-
 <h1 align="center">Power Modes</h1>
-<p align="center"><strong>Less clicking. More control.</strong><br>Power profiles, display brightness and taskbar controls in one Windows 11 tray panel.</p>
-<p align="center">Windows 11 x64 &nbsp; · &nbsp; C# / .NET Framework &nbsp; · &nbsp; GPL-3.0-only</p>
 
-![Power Modes showing the power presets, two display sliders and taskbar settings](docs/images/overview.png)
+![Power Modes on Windows 11 with the power and taskbar panels side by side](docs/images/power-modes.png)
 
-## Install
+<p align="center">
+  <a href="https://github.com/Leyzuu/PowerModes/releases/tag/v2.3.3-build.4"><img src="docs/images/download.png" width="252" alt="Get the GitHub preview"></a>
+  <a href="#microsoft-store"><img src="docs/images/store.png" width="252" alt="Microsoft Store status"></a>
+</p>
+<p align="center"><strong>Windows 11 x64</strong> · Public preview 2.3.3 Build 4 · GPL-3.0-only</p>
 
-**[Code signing policy](SECURITY.md#code-signing-policy)** · [Privacy](PRIVACY.md)
+Switch from a plugged-in gaming setup to a battery-saving profile, dim an external display or extend your desktop without leaving the notification area. Click the Power Modes icon or press **Ctrl + Alt + Shift + Space**.
 
-1. Open **Releases** on the repository page. Download **PowerModes-Setup-x64.exe** and **SHA256SUMS.txt** from the same release.
-2. Check the installer hash with `Get-FileHash .\PowerModes-Setup-x64.exe -Algorithm SHA256`. Compare every digit with the manifest. Stop if the hash differs. Desktop build 2.3.3 build 4 is unsigned. For future releases with a GitHub provenance attestation, follow the verification steps in the code signing policy.
-3. Close any running copy using **… → Exit tray**. Run setup as a regular user. **Start at sign-in** is optional.
-4. Click the Pulse icon in the notification area. Check hidden icons if needed. Click again or press Esc to dismiss.
+**New in Build 4** · Your chosen taskbar style survives a normal Windows shutdown or sign-out. At the next launch, Power Modes waits for Explorer before restoring it. [Release history](CHANGELOG.md)
 
-Updates preserve panel and shortcut preferences. When upgrading the desktop app from 2.3.2, select your taskbar style again once. Open **Leyzu Power Modes** from Start to launch it again. The first launch uses the standard Windows taskbar.
+[Install](#install-on-windows-11) · [Display controls](#display-controls) · [Memory use](#memory-use) · [Privacy](PRIVACY.md) · [Code signing policy](SECURITY.md#code-signing-policy) · [Roadmap](#roadmap)
 
-## Desktop and Store builds
+## Take a tour
 
-Both builds share the same taskbar recovery logic. A detected Explorer restart, version change, unclean exit or style failure pauses custom styling until you choose a style again. The Store build keeps separate preferences and uses Windows Startup apps. See the [MSIX build guide](store/README.md). Run one edition at a time.
+<table>
+<tr>
+<td width="49%" align="center"><img src="docs/images/demo.gif" width="365" alt="Switching power profiles, adjusting brightness and opening the taskbar tab"></td>
+<td width="51%" align="center"><img src="docs/images/display-tour.gif" width="365" alt="Project, three connected displays and refresh rate selection in Build 4"></td>
+</tr>
+<tr><td align="center"><strong>Power, brightness and taskbar</strong></td><td align="center"><strong>Project and manage displays</strong></td></tr>
+</table>
 
-## Updates
+The demos use rendered app previews with sample readings. The display tour uses Build 4's offline preview screens. The thermal zone reported by Windows can differ from CPU temperature.
 
-Open **Settings > Check for updates** to see what changed, check again or turn daily checks off. The tray requests a Windows notification when an update is found. The desktop app checks the latest 20 public GitHub releases, including pre-releases, and opens the matching release page for manual installation. The packaged app checks Microsoft Store and opens its product page. **Remind me later** defers background checks for 24 hours. Windows notification settings and Store update schedules still apply.
+## Install on Windows 11
 
-## Pick a profile
+1. Open [Build 4 on GitHub](https://github.com/Leyzuu/PowerModes/releases/tag/v2.3.3-build.4). Under **Assets**, download **PowerModes-Setup-x64.exe** and **SHA256SUMS.txt**. The source archives are for developers.
+2. **This preview is unsigned.** In the download folder, run `Get-FileHash .\PowerModes-Setup-x64.exe -Algorithm SHA256` in PowerShell. Compare the result with the installer entry in the checksum file. Stop if they differ. A matching hash alone cannot verify a publisher. [Security and signing](SECURITY.md)
+3. If upgrading, choose **… → Exit tray** first. Run setup as a regular user. Leave **Open Power Modes after setup** checked to launch immediately. Enable **Start at sign-in** if you want it to start with Windows.
+4. Look for the icon beside the clock or under **Show hidden icons**. Click once to open the panel and again to close it. You can also launch **Leyzu Power Modes** from Start.
+
+Upgrades preserve panel and shortcut preferences. If an earlier version lost your taskbar style, choose it once more after upgrading. A fresh install starts with the Windows taskbar style.
+
+### Microsoft Store
+
+This page currently links to the GitHub preview. A public Store download has yet to be verified. The [packaged edition](store/README.md) has separate preferences and uses Windows Startup apps. Run one edition at a time.
+
+## Power profiles
 
 | Profile | Plugged in | On battery | Default shortcut |
 | --- | --- | --- | --- |
@@ -33,42 +47,80 @@ Open **Settings > Check for updates** to see what changed, check again or turn d
 | Creator | Best performance | Balanced | Ctrl + Alt + Shift + 2 |
 | Everyday | Balanced | Best power efficiency | Ctrl + Alt + Shift + 3 |
 
-Press **Ctrl + Alt + Shift + Space** to toggle the panel. In **… → Keyboard shortcuts → Customize keys**, select an action and press a new combination. Esc cancels. You can reset the defaults or disable all shortcuts.
+Open **… → Keyboard shortcuts → Customize keys** to record a different combination. Press **Esc** to cancel. You can restore defaults or disable shortcuts. [Shortcut editor](docs/images/shortcuts.png)
 
-These presets change Windows power modes. They do not overclock your hardware. Gaming on battery may reduce runtime. Windows, firmware or administrator policies may restrict changes.
+The presets use Windows power modes. Gaming on battery can reduce runtime. Firmware and administrator policies may restrict changes.
 
-## See it in action
+## Display controls
 
-<p align="center"><img src="docs/images/demo.gif" width="410" alt="Demo of profile selection, brightness adjustment and switching to the taskbar tab"></p>
+| Project | Manage displays | Refresh rate |
+| :---: | :---: | :---: |
+| ![PC screen only, Duplicate, Extend and Second screen only](docs/images/DarkProject.png) | ![Three displays with individual controls](docs/images/DarkManage3.png) | ![Supported refresh rates for a selected display](docs/images/DarkRates.png) |
 
-The demo uses rendered UI and sample readings. The footer shows system usage and a Windows thermal zone, which may differ from CPU temperature.
+- **Brightness** shows active displays. The laptop panel uses WMI. Supported external monitors use DDC/CI. Enable it in the monitor menu if needed. Some cables, docks and monitors do not support brightness commands. [Four-display preview](docs/images/displays.png)
+- **Project** switches layouts. Choose **Extend** for independent refresh rates. Power Modes tries to keep existing screen positions when extending your desktop.
+- **Manage displays** lets you identify screens, enable or disable them, set the main display and choose a supported refresh rate. Select **Keep** within 15 seconds to confirm. If you connect or remove a display during confirmation, review the layout again.
 
-- **Brightness** controls the built-in panel through WMI and compatible external monitors through DDC/CI. Scroll for additional displays. Enable DDC/CI in the monitor menu if needed. Some docks, cables and panels do not support it.
-- **Project → Manage displays** lets you identify screens, enable or disable them, choose a main screen and select supported refresh rates. Use Extend to adjust rates independently. Select **Keep** within 15 seconds to confirm. If the connected displays change during confirmation, review the new layout before applying again.
-- **Taskbar** offers Dynamic, Clear, Acrylic (tinted blur), Blur and Windows. Auto-hide changes the Windows setting. Custom styles use [ExplorerTAP](THIRD-PARTY.md) inside Explorer. Avoid running another taskbar styling tool at the same time.
-- **Appearance** offers System, Light, Dark, Transparent and Blur. Windows accessibility settings can limit effects. The custom-drawn panel supports keyboard navigation but has limited screen-reader support.
+## Taskbar and appearance
 
-[Four displays](docs/images/displays.png) · [Settings](docs/images/settings.png) · [Shortcut editor](docs/images/shortcuts.png) · [Troubleshooting](docs/guide.md)
+Choose **Dynamic**, **Clear**, **Acrylic**, **Blur** or **Windows**. Auto-hide changes the Windows setting. Custom styles use the bundled [ExplorerTAP library](THIRD-PARTY.md) inside Windows Explorer. Close other taskbar styling tools before enabling a custom style.
 
-## Build locally
+If Explorer restarts, its version changes or a previous session ends unexpectedly, Power Modes can pause custom styling for recovery. Choose a style again when the desktop is stable.
 
-Use Windows 11 x64 with the built-in .NET Framework 4.x compiler and 64-bit Windows PowerShell 5.1 or PowerShell 7. From a checkout, run
+The panel supports System, Light, Dark, Transparent and Blur. Windows accessibility preferences can limit visual effects. Keyboard navigation is available, with limited screen-reader support. [Settings preview](docs/images/settings.png) · [Troubleshooting](docs/guide.md)
+
+## Memory use
+
+| Desktop 2.3.3 Build 3 on one laptop | Processes | Median combined working set |
+| --- | ---: | ---: |
+| Tray only | 1 | 28.5 MiB |
+| Panel visible | 2 | 74.1 MiB |
+
+Each row uses five samples taken about 350 ms apart on the same machine. The resident tray and temporary panel run in separate processes. Summing working sets can count shared pages twice. These readings describe **Build 3** on one setup. Build 4 memory usage has yet to be measured.
+
+To compare on your PC, run the command below with the panel closed, then again with it open. Wait for the panel process to exit before taking an idle reading.
+
+```powershell
+[math]::Round((Get-Process PowerTray | Measure-Object WorkingSet64 -Sum).Sum / 1MB, 1)
+```
+
+## Privacy and updates
+
+Settings and display layouts stay on the device. The desktop app checks GitHub Releases daily while running. GitHub receives your IP address and app version. Disable automatic checks in **Settings → Check for updates**. [Privacy details](PRIVACY.md)
+
+The desktop app considers the latest 20 public releases, including previews. Update notifications open the corresponding release for manual installation. **Remind me later** defers checks for 24 hours. The packaged app uses Microsoft Store updates.
+
+## Roadmap
+
+- [x] Manage individual displays and supported refresh rates.
+- [x] Restore taskbar styling after a normal shutdown or sign-out.
+- [x] Verify installer contents and generate provenance for new main-branch builds.
+- [ ] Verify public Microsoft Store availability and add a direct download link.
+- [ ] Obtain desktop code signing approval and verify both signed executables.
+- [ ] Repeat memory measurements on the current desktop build.
+
+## Build and test
+
+Use Windows 11 x64, the .NET Framework 4.x compiler and 64-bit Windows PowerShell 5.1. Run these commands from the repository root.
 
 ```powershell
 .\Build.ps1
 .\tests\Test.ps1
+.\tests\Release.ps1
 ```
 
-The first build downloads the official TranslucentTB 2026.4 x64 ZIP from GitHub. Both archive and DLL hashes are checked. [Offline build instructions](THIRD-PARTY.md) are available. No NuGet restore is needed. Outputs are in `out\`. Run `out\PowerTray.exe show` to try the local build after exiting any installed copy. Testing a local build with live controls changes real Windows settings.
+The first build fetches the official TranslucentTB 2026.4 portable archive if needed and verifies archive and DLL hashes. No NuGet restore is required. [Offline builds](THIRD-PARTY.md) · [Desktop release checks](docs/desktop-release.md) · [GitHub Actions](https://github.com/Leyzuu/PowerModes/actions/workflows/build.yml)
 
-## Remove
+After closing the installed copy, run `out\PowerTray.exe show` to try a local build. Live controls change real Windows settings. For additional display simulations use `.\tests\Test.ps1 -Stress`.
+
+## Remove the desktop app
 
 1. Select **Taskbar → Windows**, set auto-hide as desired, turn off **Start at sign-in**, then choose **Exit tray**.
-2. Remove the **Leyzu Power Modes** shortcut from your Start menu. Back up any files you want to keep before removing the application folder at `%LOCALAPPDATA%\LeyzuPowerModes`.
-3. If Explorer is holding the taskbar component, sign out and back in before retrying. Power and brightness settings remain at their last values.
+2. Remove the **Leyzu Power Modes** Start menu shortcut. Back up settings you want to keep before removing `%LOCALAPPDATA%\LeyzuPowerModes`.
+3. If Explorer holds the taskbar library, sign out and back in before retrying. Power, brightness and display settings can remain at their last values.
 
 ## Project
 
-[Privacy](PRIVACY.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Changes](CHANGELOG.md) · [Third-party notices](THIRD-PARTY.md)
+[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Third-party notices](THIRD-PARTY.md) · [License](LICENSE)
 
-Power Modes is distributed under the [GNU General Public License version 3](LICENSE), without warranty. ExplorerTAP is by Charles Milette and TranslucentTB contributors.
+Power Modes is distributed under GPL-3.0-only, without warranty. ExplorerTAP is by Charles Milette and TranslucentTB contributors.
