@@ -28,10 +28,24 @@ The demos use rendered app previews with sample readings. The display tour uses 
 
 ## Install on Windows 11
 
-1. Open [Build 4 on GitHub](https://github.com/Leyzuu/PowerModes/releases/tag/v2.3.3-build.4). Under **Assets**, download **PowerModes-Setup-x64.exe** and **SHA256SUMS.txt**. The source archives are for developers.
-2. **This preview is unsigned.** In the download folder, run `Get-FileHash .\PowerModes-Setup-x64.exe -Algorithm SHA256` in PowerShell. Compare the result with the installer entry in the checksum file. Stop if they differ. A matching hash alone cannot verify a publisher. [Security and signing](SECURITY.md)
-3. If upgrading, choose **… → Exit tray** first. Run setup as a regular user. Leave **Open Power Modes after setup** checked to launch immediately. Enable **Start at sign-in** if you want it to start with Windows.
-4. Look for the icon beside the clock or under **Show hidden icons**. Click once to open the panel and again to close it. You can also launch **Leyzu Power Modes** from Start.
+**This preview is unsigned.** Download it only from the [official GitHub release](https://github.com/Leyzuu/PowerModes/releases/tag/v2.3.3-build.4). [Security and signing](SECURITY.md)
+
+1. Under **Assets**, download **PowerModes-Setup-x64.exe**. This is the only file you need to install Power Modes.
+2. If upgrading, choose **… → Exit tray** first. Run the installer as a regular user. Leave **Open Power Modes after setup** checked to launch immediately. Enable **Start at sign-in** if you want it to start with Windows.
+3. Look for the icon beside the clock or under **Show hidden icons**. Click once to open the panel and again to close it. You can also launch **Leyzu Power Modes** from Start.
+
+<details>
+<summary>Advanced — Verify download integrity with SHA-256 (optional)</summary>
+
+Before running the installer, download **SHA256SUMS.txt** from the same release. Open PowerShell in the folder containing the installer and run
+
+```powershell
+Get-FileHash .\PowerModes-Setup-x64.exe -Algorithm SHA256
+```
+
+Compare the full hash with the entry for **PowerModes-Setup-x64.exe** in **SHA256SUMS.txt**. **If they differ, do not run the installer.** A matching hash confirms that the file matches the checksum, but it cannot verify the publisher's identity.
+
+</details>
 
 Upgrades preserve panel and shortcut preferences. If an earlier version lost your taskbar style, choose it once more after upgrading. A fresh install starts with the Windows taskbar style.
 
