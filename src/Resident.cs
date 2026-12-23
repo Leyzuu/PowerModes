@@ -9,7 +9,7 @@ using Forms = System.Windows.Forms;
 using D = System.Drawing;
 
 // The tray and its child exchange status flags, shortcut codes and requests in a session-local mailbox.
-sealed class PanelLink : IDisposable
+sealed partial class PanelLink : IDisposable
 {
     public const int Shown = 0, Command = 4, Style = 8, Requested = 12, Keys = 16, KeyChange = 20, Exit = 24, Update = 28, Online = 32, Timestamp = 36, Capture = 40, Assign = 44, Code = 48, Result = 52;
     public string Name;
@@ -18,7 +18,7 @@ sealed class PanelLink : IDisposable
     public PanelLink(string name)
     {
         Name = name ?? (@"Local\PowerModes_" + Guid.NewGuid().ToString("N"));
-        map = name == null ? MemoryMappedFile.CreateNew(Name, 64) : MemoryMappedFile.OpenExisting(Name);
+        map = name == null ? MemoryMappedFile.CreateNew(Name, Capacity) : MemoryMappedFile.OpenExisting(Name);
         view = map.CreateViewAccessor();
     }
 
@@ -42,7 +42,7 @@ sealed class PanelLink : IDisposable
     }
 }
 
-sealed class Resident : Forms.NativeWindow, IDisposable
+sealed partial class Resident : Forms.NativeWindow, IDisposable
 {
     [DllImport("user32.dll")]
     static extern bool SetProcessDPIAware();
@@ -56,7 +56,7 @@ sealed class Resident : Forms.NativeWindow, IDisposable
     static extern bool AllowSetForegroundWindow(int pid);
     readonly Forms.NotifyIcon tray = new Forms.NotifyIcon();
     readonly Forms.Timer timer = new Forms.Timer();
-    readonly TaskbarStyles styles = new TaskbarStyles();
+    readonly StyleQueue styles = new StyleQueue();
     readonly EventWaitHandle open;
     readonly string root = Preferences.DataDirectory;
     int[] codes = Bindings.Read();
@@ -231,6 +231,10 @@ sealed class Resident : Forms.NativeWindow, IDisposable
     {
         // Explorer can disappear before the tray's normal Dispose runs.
         const int WM_QUERYENDSESSION = 0x0011, WM_ENDSESSION = 0x0016;
+        int eventCode = unchecked((int)msg.WParam.ToInt64());
+        if (msg.Msg == 0x7e || (msg.Msg == 0x219 && eventCode == 7) ||
+            (msg.Msg == 0x218 && (eventCode == 4 || eventCode == 7 || eventCode == 18)))
+            ResetLevels();
         if (msg.Msg == WM_QUERYENDSESSION)
         {
             timer.Stop();
@@ -242,6 +246,7 @@ sealed class Resident : Forms.NativeWindow, IDisposable
             if (msg.WParam != IntPtr.Zero)
             {
                 timer.Stop();
+                ResetLevels();
                 styles.EndSession();
             }
             else timer.Start(); // Shutdown was cancelled.
@@ -308,7 +313,7 @@ sealed class Resident : Forms.NativeWindow, IDisposable
     void StyleStatus()
     {
         if (link != null)
-            link[PanelLink.Style] = styles.Ready ? styles.Mode : -1;
+            link[PanelLink.Style] = styles.Status;
     }
 
     void Toggle(bool onlyOpen)
@@ -330,6 +335,7 @@ sealed class Resident : Forms.NativeWindow, IDisposable
             }
 
             link = new PanelLink(null);
+            ReportLevels();
             link[PanelLink.Shown] = 3;
             link[PanelLink.Online] = 1;
             link[PanelLink.Keys] = mask;
@@ -378,6 +384,7 @@ sealed class Resident : Forms.NativeWindow, IDisposable
         int now = Environment.TickCount;
         if (link != null)
         {
+            ApplyLevels();
             if (link[PanelLink.Exit] == 1)
             {
                 Forms.Application.ExitThread();
@@ -418,6 +425,9 @@ sealed class Resident : Forms.NativeWindow, IDisposable
             }
         }
 
+        // Publish worker completion on the next panel tick, even when a
+        // different panel was opened while Explorer was busy.
+        if (link != null && link[PanelLink.Style] != styles.Status) StyleStatus();
         if (unchecked((uint)(now - lastStyle)) >= 1000)
         {
             styles.Refresh();
@@ -458,7 +468,7 @@ sealed class Resident : Forms.NativeWindow, IDisposable
         try
         {
             if (Updates.FirstAfterUpgrade())
-                tray.ShowBalloonTip(8000,"What's new in Power Modes " + Updates.Current.ToString(3),"Update alerts and taskbar recovery. Click to see details.",Forms.ToolTipIcon.Info);
+                tray.ShowBalloonTip(8000,"What's new in Power Modes " + Updates.Current.ToString(3),"Rescan displays, sync brightness and try optional software dimming.",Forms.ToolTipIcon.Info);
         }
         catch { }
         Keys(Preferences.Read(Path.Combine(root, "Shortcuts.enabled"), "1", s => s == "0" || s == "1") == "1");
@@ -473,6 +483,7 @@ sealed class Resident : Forms.NativeWindow, IDisposable
 
     public void Dispose()
     {
+        ResetLevels();
         timer.Dispose();
         if (updateWorker != null) updateWorker.Dispose();
         Disconnect();
@@ -521,7 +532,7 @@ sealed class Resident : Forms.NativeWindow, IDisposable
                         signal.Set();
                     try
                     {
-                        File.WriteAllText(Path.Combine(host.root, "PowerTray-status.txt"), "Tray 2.3.3 ready " + DateTime.Now.ToString("s"));
+                        File.WriteAllText(Path.Combine(host.root, "PowerTray-status.txt"), "Tray " + Updates.Current.ToString(3) + " ready " + DateTime.Now.ToString("s"));
                     }
                     catch
                     {

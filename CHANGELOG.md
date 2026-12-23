@@ -1,5 +1,15 @@
 # Changes
 
+## 2.3.5 - Display brightness
+
+- Rescan active displays, show unavailable controls and retry slow responses after a display change.
+- Sync adjustable screens on demand. Enabling sync leaves brightness unchanged.
+- Optionally dim independent external displays when hardware brightness is unavailable. Clear dimming from the panel. Session changes remove active layers.
+
+## 2.3.4 - Microsoft Store taskbar reliability
+
+- Load the verified taskbar component from the package's local cache. Keep the tray accessible while Explorer applies a style.
+
 ## 2.3.3 build 4 - Taskbar style at sign-in
 
 - Save the selected taskbar style when Windows confirms shutdown or sign-out. Resume monitoring if shutdown is cancelled.

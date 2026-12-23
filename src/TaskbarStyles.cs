@@ -8,6 +8,102 @@ using System.Runtime.InteropServices;
 using System.Collections.Generic;
 using System.Security.Cryptography;
 using System.Text;
+using System.Threading;
+
+// The shell service may take 35 seconds to answer. Never run its COM calls
+// on the tray's message pump, and never let two workers own the service.
+sealed class StyleQueue : IDisposable
+{
+    public const int Paused = -1, Applying = -2, TimedOut = -3, Conflict = -4;
+    readonly TaskbarStyles engine = new TaskbarStyles();
+    readonly object gate = new object();
+    Thread worker;
+    const int Idle = -2, Poll = -1;
+    int pending = Idle, status;
+    bool running, stopping, endSession;
+    public uint PanelPid { set { engine.PanelPid = value; } }
+    public int Status { get { lock (gate) return status; } }
+
+    public StyleQueue()
+    {
+        status = engine.Ready ? engine.Mode : engine.Mode == 4 ? Paused : Applying;
+    }
+
+    public void Refresh(int request = Poll)
+    {
+        if (request < Poll || request > 4) return;
+        lock (gate)
+        {
+            if (stopping) return;
+            if (request == Poll)
+            {
+                if (running || pending != Idle || status == 4 || (status < 0 && status != Applying)) return;
+            }
+            else
+            {
+                // Keep only the last click. Never acknowledge the style before it succeeds.
+                status = Applying;
+            }
+            pending = request;
+            if (worker == null)
+            {
+                worker = new Thread(Run) { IsBackground = true, Name = "Power Modes taskbar" };
+                worker.SetApartmentState(ApartmentState.STA);
+                worker.Start();
+            }
+            Monitor.Pulse(gate);
+        }
+    }
+
+    void Run()
+    {
+        try
+        {
+            for (;;)
+            {
+                int request;
+                lock (gate)
+                {
+                    while (!stopping && pending == Idle) Monitor.Wait(gate);
+                    if (stopping) break;
+                    request = pending;
+                    pending = Idle;
+                    running = true;
+                }
+                engine.Refresh(request);
+                lock (gate)
+                {
+                    running = false;
+                    // A failed connection cancels queued retries, not a Windows reset.
+                    if (!engine.Ready && engine.Mode == 4 && pending != 4) pending = Idle;
+                    if (pending == Idle)
+                        status = engine.Ready ? engine.Mode : engine.Mode == 4 ? engine.Failure : Applying;
+                }
+            }
+            if (endSession) engine.EndSession();
+        }
+        finally { engine.Dispose(); }
+    }
+
+    void Stop(bool ending)
+    {
+        Thread thread;
+        lock (gate)
+        {
+            if (stopping) return;
+            stopping = true;
+            endSession = ending;
+            thread = worker;
+            Monitor.Pulse(gate);
+        }
+        // A blocked native call cannot be cancelled safely. The background
+        // thread must not hold up sign-out. An incomplete session stays paused.
+        if (thread != null) thread.Join(400);
+        else engine.Dispose();
+    }
+    public void EndSession() { Stop(true); }
+    public void Dispose() { Stop(false); }
+}
 
 sealed class TaskbarStyles : IDisposable
 {
@@ -87,7 +183,8 @@ sealed class TaskbarStyles : IDisposable
     IntPtr main;
     uint shell;
     Dictionary<IntPtr, int> previous = new Dictionary<IntPtr, int>();
-    public uint PanelPid;
+    public volatile uint PanelPid;
+    public int Failure = StyleQueue.Paused;
     public int Mode { get; private set; }
 
     public string Note = "Starting taskbar styles...";
@@ -125,6 +222,61 @@ sealed class TaskbarStyles : IDisposable
         }
     }
 
+    const string ComponentHash = "EE4051D9E1805DC9B940CAA77816423F9CBA31A9F9B5EA51DB840405D365D19C";
+    static void VerifyComponent(Stream file)
+    {
+        using (var sha = SHA256.Create())
+            if (BitConverter.ToString(sha.ComputeHash(file)).Replace("-", "") != ComponentHash)
+                throw new InvalidDataException("Taskbar component integrity check failed.");
+        file.Position = 0;
+    }
+
+#if STORE
+    // Like TranslucentTB 2026.4, account for WindowsApps being private to
+    // the package. Use only the bundled, pinned dependency and private cache.
+    // Do not change permissions, search paths or the installed package.
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern IntPtr LoadLibraryEx(string file, IntPtr reserved, uint flags);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern uint GetModuleFileName(IntPtr module, StringBuilder name, int size);
+    static IntPtr packageLibrary;
+    static void PrepareComponent(Stream source)
+    {
+        if (packageLibrary != IntPtr.Zero) return;
+        string cache = Windows.Storage.ApplicationData.Current.LocalCacheFolder.Path;
+        if ((File.GetAttributes(cache) & FileAttributes.ReparsePoint) != 0) throw new InvalidDataException();
+        string folder = Path.Combine(cache, "Taskbar-" + ComponentHash.Substring(0, 16));
+        Directory.CreateDirectory(folder);
+        if ((File.GetAttributes(folder) & FileAttributes.ReparsePoint) != 0) throw new InvalidDataException();
+        string path = Path.Combine(folder, "ExplorerTAP.dll");
+        if (!File.Exists(path))
+        {
+            string temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            using (var output = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                source.CopyTo(output);
+                output.Flush(true);
+            }
+            File.Move(temp, path);
+        }
+        if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0) throw new InvalidDataException();
+        using (var cached = File.OpenRead(path))
+        {
+            if (cached.Length != source.Length) throw new InvalidDataException();
+            VerifyComponent(cached);
+            // Keep the validated module resident for the lifetime of the tray.
+            const uint System32Only = 0x800;
+            IntPtr module = LoadLibraryEx(path, IntPtr.Zero, System32Only);
+            if (module == IntPtr.Zero) throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
+            var loaded = new StringBuilder(32768);
+            if (GetModuleFileName(module, loaded, loaded.Capacity) == 0 ||
+                !String.Equals(path, loaded.ToString(), StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException();
+            packageLibrary = module;
+        }
+    }
+#endif
+
     void Connect(IntPtr bar, uint owner)
     {
         using (var e = Process.GetProcessById((int)owner))
@@ -141,10 +293,11 @@ sealed class TaskbarStyles : IDisposable
             }
 
         using (var f = File.OpenRead(Path.Combine(root, "ExplorerTAP.dll")))
-        using (var sha = SHA256.Create())
         {
-            if (BitConverter.ToString(sha.ComputeHash(f)).Replace("-", "") != "EE4051D9E1805DC9B940CAA77816423F9CBA31A9F9B5EA51DB840405D365D19C")
-                throw new InvalidDataException();
+            VerifyComponent(f);
+#if STORE
+            PrepareComponent(f);
+#endif
             Guid iid = typeof(ITaskbarAppearanceService).GUID;
             ITaskbarAppearanceService client;
             Marshal.ThrowExceptionForHR(ConnectTaskbar(bar, ref iid, out client));
@@ -213,6 +366,7 @@ sealed class TaskbarStyles : IDisposable
             int style = request < 0 ? Mode : request;
             if (style == 4)
             {
+                Failure = StyleQueue.Paused;
                 bool restored = Release(true);
                 armed = false;
                 Mode = 4;
@@ -239,8 +393,11 @@ sealed class TaskbarStyles : IDisposable
                 throw new InvalidOperationException("Explorer restarted");
             if (main != bar || shell != owner)
                 Release(false);
-            if (style != 4 && service == null)
+            if (service == null)
+            {
+                Report("Connecting | Mode " + style + " | Explorer " + owner);
                 Connect(bar, owner);
+            }
             var bars = new List<IntPtr>
             {
                 bar
@@ -297,6 +454,8 @@ sealed class TaskbarStyles : IDisposable
         {
             Ready = false;
             Pause();
+            Failure = e.HResult == unchecked((int)0x80070102) ? StyleQueue.TimedOut
+                : e.Message == "Conflict" ? StyleQueue.Conflict : StyleQueue.Paused;
             Note = e.Message == "Conflict" ? "Close TranslucentTB, then retry." : "Style unavailable. Click a style to retry.";
             Report(e.GetType().Name + " " + e.HResult.ToString("X"));
             Release(true);

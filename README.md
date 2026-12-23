@@ -3,14 +3,14 @@
 ![Power Modes on Windows 11 with the power and taskbar panels side by side](docs/images/power-modes.png)
 
 <p align="center">
-  <a href="https://github.com/Leyzuu/PowerModes/releases/tag/v2.3.3-build.4"><img src="docs/images/download.png" width="252" alt="Download for Windows — Windows 11 · x64 · Free"></a>
-  <a href="#microsoft-store"><img src="docs/images/store.png" width="252" alt="Microsoft Store status"></a>
+  <a href="https://github.com/Leyzuu/PowerModes/releases/tag/v2.3.5"><img src="docs/images/download.png" width="252" alt="Download for Windows — Windows 11 · x64 · Free"></a>
+  <a href="https://apps.microsoft.com/detail/9NJZ099HBR0C"><img src="docs/images/store.png" width="252" alt="Microsoft Store status"></a>
 </p>
-<p align="center"><strong>Public preview 2.3.3 Build 4</strong> · GPL-3.0-only</p>
+<p align="center"><strong>Desktop preview 2.3.5</strong> · GPL-3.0-only</p>
 
 Switch from a plugged-in gaming setup to a battery-saving profile, dim an external display or extend your desktop without leaving the notification area. Click the Power Modes icon or press **Ctrl + Alt + Shift + Space**.
 
-**New in Build 4** · Your chosen taskbar style survives a normal Windows shutdown or sign-out. At the next launch, Power Modes waits for Explorer before restoring it. [Release history](CHANGELOG.md)
+**New in 2.3.5** · Rescan displays, adjust supported screens together and optionally dim external displays without DDC/CI. [Release history](CHANGELOG.md)
 
 [Install](#install-on-windows-11) · [Display controls](#display-controls) · [Memory use](#memory-use) · [Privacy](PRIVACY.md) · [Code signing policy](SECURITY.md#code-signing-policy) · [Roadmap](#roadmap)
 
@@ -28,7 +28,7 @@ The demos use rendered app previews with sample readings. The display tour uses 
 
 ## Install on Windows 11
 
-**This preview is unsigned.** Download it only from the [official GitHub release](https://github.com/Leyzuu/PowerModes/releases/tag/v2.3.3-build.4). [Security and signing](SECURITY.md)
+**This preview is unsigned.** Download it only from the [official GitHub release](https://github.com/Leyzuu/PowerModes/releases/tag/v2.3.5). [Security and signing](SECURITY.md)
 
 1. Under **Assets**, download **PowerModes-Setup-x64.exe**. This is the only file you need to install Power Modes.
 2. If upgrading, choose **… → Exit tray** first. Run the installer as a regular user. Leave **Open Power Modes after setup** checked to launch immediately. Enable **Start at sign-in** if you want it to start with Windows.
@@ -51,7 +51,7 @@ Upgrades preserve panel and shortcut preferences. If an earlier version lost you
 
 ### Microsoft Store
 
-This page currently links to the GitHub preview. A public Store download has yet to be verified. The [packaged edition](store/README.md) has separate preferences and uses Windows Startup apps. Run one edition at a time.
+[Get Power Modes on the Microsoft Store](https://apps.microsoft.com/detail/9NJZ099HBR0C). Store updates roll out separately from the GitHub preview. The [packaged edition](store/README.md) has separate preferences and uses Windows Startup apps. Run one edition at a time.
 
 ## Power profiles
 
@@ -72,6 +72,10 @@ The presets use Windows power modes. Gaming on battery can reduce runtime. Firmw
 | ![PC screen only, Duplicate, Extend and Second screen only](docs/images/DarkProject.png) | ![Three displays with individual controls](docs/images/DarkManage3.png) | ![Supported refresh rates for a selected display](docs/images/DarkRates.png) |
 
 - **Brightness** shows active displays. The laptop panel uses WMI. Supported external monitors use DDC/CI. Enable it in the monitor menu if needed. Some cables, docks and monitors do not support brightness commands. [Four-display preview](docs/images/displays.png)
+- **Rescan** checks hardware again after docking or waking. A display can be detected even if brightness is unavailable. Allow a few seconds for retries.
+- **Sync all displays** appears with multiple screens. Turning it on leaves current levels alone. Move the shared slider to set the same percentage on adjustable displays. Equal percentages can look different on different monitors.
+- **Settings → Software dimming** is off by default. On an independent external display without working hardware controls, use its slider to darken the picture. The backlight stays unchanged. At 100% the layer disappears. At 0% opacity is capped at 80%. Click **Clear** to remove all layers and recheck hardware. Changing displays, sleep or exiting the tray clears dimming. The toggle persists.
+- Mirrored desktops cannot be dimmed independently. Check HDR, screen sharing and exclusive fullscreen apps separately, since overlays may appear in captures or be bypassed by other content.
 - **Project** switches layouts. Choose **Extend** for independent refresh rates. Power Modes tries to keep existing screen positions when extending your desktop.
 - **Manage displays** lets you identify screens, enable or disable them, set the main display and choose a supported refresh rate. Select **Keep** within 15 seconds to confirm. If you connect or remove a display during confirmation, review the layout again.
 
@@ -109,7 +113,7 @@ The desktop app considers the latest 20 public releases, including previews. Upd
 - [x] Manage individual displays and supported refresh rates.
 - [x] Restore taskbar styling after a normal shutdown or sign-out.
 - [x] Verify installer contents and generate provenance for new main-branch builds.
-- [ ] Verify public Microsoft Store availability and add a direct download link.
+- [x] Add a Microsoft Store download link and optional software dimming.
 - [ ] Obtain desktop code signing approval and verify both signed executables.
 - [ ] Repeat memory measurements on the current desktop build.
 

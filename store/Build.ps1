@@ -36,7 +36,7 @@ try {
     $compiler = "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
     $common = @('/nologo','/optimize+','/warnaserror+','/platform:x64','/target:winexe','/win32icon:assets\PowerModes.ico')
     $meta = "$env:windir\System32\WinMetadata"
-    & $compiler @common /define:STORE /main:Resident /reference:System.Management.dll "/r:$meta\Windows.Storage.winmd" "/r:$meta\Windows.Foundation.winmd" /r:System.Runtime.dll /r:System.Runtime.WindowsRuntime.dll /r:System.Runtime.InteropServices.WindowsRuntime.dll "/out:$stage\PowerTray.exe" /resource:assets\Pulse16.png,Pulse16.png /resource:assets\Pulse48.png,Pulse48.png "/r:$meta\Windows.Services.winmd" "/r:$meta\Windows.ApplicationModel.winmd" /r:System.Threading.Tasks.dll src\Updates.cs src\PowerTray.cs src\Resident.cs src\LaptopPower.cs src\PanelLight.cs src\Displays.cs src\ManageDisplays.cs src\Preferences.cs src\TaskbarStyles.cs
+    & $compiler @common /define:STORE /main:Resident /reference:System.Management.dll "/r:$meta\Windows.Storage.winmd" "/r:$meta\Windows.Foundation.winmd" /r:System.Runtime.dll /r:System.Runtime.WindowsRuntime.dll /r:System.Runtime.InteropServices.WindowsRuntime.dll "/out:$stage\PowerTray.exe" /resource:assets\Pulse16.png,Pulse16.png /resource:assets\Pulse48.png,Pulse48.png "/r:$meta\Windows.Services.winmd" "/r:$meta\Windows.ApplicationModel.winmd" /r:System.Threading.Tasks.dll src\Updates.cs src\PowerTray.cs src\Resident.cs src\Brightness.cs src\Dimming.cs src\LaptopPower.cs src\PanelLight.cs src\Displays.cs src\ManageDisplays.cs src\Preferences.cs src\TaskbarStyles.cs
     if ($LASTEXITCODE) { throw 'Store app compilation failed' }
     & $compiler @common "/out:$stage\Startup.exe" store\Startup.cs
     if ($LASTEXITCODE) { throw 'Startup compilation failed' }

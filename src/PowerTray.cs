@@ -14,9 +14,9 @@ using D = System.Drawing;
 using Forms = System.Windows.Forms;
 
 #if STORE
-[assembly: System.Reflection.AssemblyVersion("2.3.3.0")]
+[assembly: System.Reflection.AssemblyVersion("2.3.5.0")]
 #else
-[assembly: System.Reflection.AssemblyVersion("2.3.3.4")]
+[assembly: System.Reflection.AssemblyVersion("2.3.5.0")]
 #endif
 sealed partial class PowerTray : Form
 {
@@ -303,7 +303,7 @@ sealed partial class PowerTray : Form
     {
         public PanelLight device;
         public int value;
-        public bool writing, error;
+        public bool writing, error, dim, pending;
         public int seq;
     }
 
@@ -680,50 +680,15 @@ sealed partial class PowerTray : Form
             TextAt("Auto-hide taskbar", 31, 154, 210, 36, 13, ink);
             TextAt(autoHide ? "On" : "Off", 266, 154, 42, 36, 13, sub, false, 2);
             ToggleAt(324, 161, autoHide);
-            caption = style >= 0 && style < 5 ? details[style] : "Styles paused. Select a style to retry.";
+            caption = style >= 0 && style < 5 ? details[style]
+                : style == StyleQueue.Applying ? "Applying style... Other controls are available."
+                : style == StyleQueue.TimedOut ? "Explorer timed out. Select a style to retry."
+                : style == StyleQueue.Conflict ? "Close TranslucentTB, then select a style."
+                : "Styles paused. Select a style to retry.";
         }
 
         TextAt(caption, 26, 188, 340, 25, 12, sub, false, 1);
-        TextAt("Brightness", 31, 223, 95, 34, 15, ink, true);
-        ProjectButton(lights.Count > rows ? 124 : 265, 225);
-        if (lights.Count > rows)
-        {
-            TextAt((offset + 1) + "–" + (offset + rows) + " of " + lights.Count, 208, 223, 90, 34, 12, sub, false, 2);
-            for (int i = 0; i < 2; i++)
-            {
-                int x = 301 + i * 30;
-                if (HitBox(12 + i, x, 225, 28, 28))
-                    Box(x, 225, 28, 28, 10, line);
-                IconAt(i == 0 ? "\uE70E" : "\uE70D", x, 225, 28, 28, 13, ink);
-            }
-        }
-
-        if (lights.Count == 0)
-            TextAt(scanning ? "Reading displays..." : "No brightness controls found. Check DDC/CI.", 31, 261, 330, 38, 12, sub);
-        for (int j = 0; j < rows && j + offset < lights.Count; j++)
-        {
-            int i = j + offset, y = 270 + j * 38;
-            Light v = lights[i];
-            PanelLight d = v.device;
-            bool hot = HitBox(100 + i, 30, y - 14, 332, 36, d.Name + " " + d.DisplayName);
-            IconAt(d.Internal ? "\uE770" : "\uE7F4", 30, y - 10, 17, 30, 15, sub);
-            TextAt(d.Name, 54, y - 10, 96, 30, 13, ink);
-            if (d.Percent < 0)
-            {
-                TextAt(d.Internal ? "Unavailable" : "Check DDC/CI", 163, y - 10, 198, 30, 12, sub, false, 2);
-                continue;
-            }
-
-            int dx = (int)Math.Round(v.value * 1.47);
-            Box(153, y + 1, 164, 8, 4, line);
-            if (v.value > 0)
-                Box(153, y + 1, dx + 9, 8, 4, accent);
-            Box(152 + dx, y - 3, 19, 19, 10, Gray(0, 36));
-            Box(153 + dx, y - 4, 17, 17, 9, Color.White);
-            Outline(153 + dx, y - 4, 17, 17, 9, hot ? ink : Gray(0, 38));
-            TextAt(v.error ? "Retry" : v.value + "%", 317, y - 10, 44, 30, 13, ink, true, 2);
-        }
-
+        Brightness();
         int fy = high - 64;
         Box(31, fy, 330, 1, 0, line);
         Metric("CPU", cpu, 31, fy);
@@ -856,7 +821,7 @@ sealed partial class PowerTray : Form
         Box(293, 31, 68, 32, 16, accent);
         TextAt("Done", 293, 31, 68, 32, 13, inverse, true, 1);
         TextAt("Appearance", 31, 69, 200, 24, 13, sub, true);
-        int y = 94, step = high < 420 ? 27 : 34;
+        int y = 94, step = high < 454 ? 27 : 34;
         for (int i = 0; i < 5; i++)
         {
             bool hot = HitBox(i + 21, 31, y, 330, step);
@@ -889,6 +854,11 @@ sealed partial class PowerTray : Form
         IconAt("\uE76C", 266, y, 26, 39, 12, sub);
         HitBox(27, 303, y, 58, 39, "Enable shortcuts");
         ToggleAt(317, y + 8, shortcuts);
+        y += 42;
+        HitBox(16,31,y,330,40,"Optional image dimming. Does not change the backlight.");
+        TextAt("Software dimming",39,y,258,21,13,ink);
+        TextAt("Dim screens when DDC/CI is unavailable.",39,y+19,270,17,11,sub);
+        ToggleAt(317,y+8,software);
         y += 42;
         Box(31, y, 330, 1, 0, line);
         y += 4;
@@ -972,10 +942,10 @@ sealed partial class PowerTray : Form
     {
         var area = screen.WorkingArea;
         int dock = DockHeight(screen.Bounds, scale);
-        int maxRows = Math.Max(1, Math.Min(4, (int)((area.Height / scale - 380) / 38)));
+        int maxRows = Math.Max(1, Math.Min(4, (int)((area.Height / scale - 410 - (Grouped ? 40 : 0)) / 40)));
         rows = Math.Max(1, Math.Min(maxRows, lights.Count == 0 && scanning ? rows : lights.Count));
         offset = Math.Max(0, Math.Min(lights.Count - rows, offset));
-        high = 350 + 38 * rows;
+        high = HeightForRows();
         origin = new Point(Math.Max(area.Left, Math.Min(anchor.X - Px(196), area.Right - Px(392))), (int)Math.Round(scale * PanelTop(screen.Bounds, area, scale, dock, high)));
         if (Visible)
             Frost();
@@ -983,7 +953,11 @@ sealed partial class PowerTray : Form
 
     async void Scan()
     {
+        if (reading) { scanAgain = true; return; }
+        if (lights.Exists(v => v.writing)) { remapAt = Now + 350; scanning = false; return; }
+        reading = true;
         int ticket = ++scanId;
+        remapAt = 0;
         scanning = true;
         try
         {
@@ -999,9 +973,7 @@ sealed partial class PowerTray : Form
                 return;
             }
 
-            lights.Clear();
-            foreach (var d in devices)
-                lights.Add(new Light { device = d, value = d.Percent });
+            LoadLights(devices);
             scanning = false;
             Reflow();
             Draw();
@@ -1011,7 +983,17 @@ sealed partial class PowerTray : Form
             if (ticket == scanId)
             {
                 scanning = false;
+                error = "Could not read displays. Try Rescan.";
                 Draw();
+            }
+        }
+        finally
+        {
+            reading = false;
+            if (scanAgain && !quit && !IsDisposed)
+            {
+                scanAgain = false;
+                Scan();
             }
         }
     }
@@ -1069,6 +1051,12 @@ sealed partial class PowerTray : Form
 
                 if (rev != v.seq)
                     continue;
+                if (!lights.Contains(v)) return;
+                if (!ok && v.device.Route != null)
+                {
+                    failedRoutes.Add(v.device.Route);
+                    attempts = 0;
+                }
                 v.error = !ok;
                 remapAt = clock.ElapsedMilliseconds + 360;
                 if (!ok)
@@ -1120,6 +1108,8 @@ sealed partial class PowerTray : Form
                     else layoutMode = CurrentLayout();
                 }
             }
+            else if (id >= 14 && id <= 17)
+                BrightnessAction(id);
             else if (id == 0 || id == 1)
             {
                 taskTab = id == 1;
@@ -1143,8 +1133,8 @@ sealed partial class PowerTray : Form
             }
             else if (id >= 6 && id <= 10)
             {
-                style = id - 6;
-                bus[PanelLink.Requested] = style + 1;
+                style = StyleQueue.Applying;
+                bus[PanelLink.Requested] = id - 5;
             }
             else if (id == 11)
             {
@@ -1226,7 +1216,7 @@ sealed partial class PowerTray : Form
 
     void Slide(int x)
     {
-        Adjust(drag, (int)Math.Round((x / scale - 161.5) * 100 / 147));
+        ChangeBrightness(drag, (int)Math.Round((x / scale - 161.5) * 100 / 147));
     }
 
     protected override void OnMouseDown(MouseEventArgs e)
@@ -1377,8 +1367,9 @@ sealed partial class PowerTray : Form
         if (focus >= 100 && (key == Keys.Right || key == Keys.Left || key == Keys.Up || key == Keys.Down))
         {
             int index = focus - 100;
-            if (index < lights.Count)
-                Adjust(index, lights[index].value + ((key == Keys.Right || key == Keys.Up) ? 1 : -1));
+            var target = index == Shared ? lights.Find(x => x.value >= 0) : index < lights.Count ? lights[index] : null;
+            if (target != null)
+                ChangeBrightness(index, target.value + ((key == Keys.Right || key == Keys.Up) ? 1 : -1));
             return true;
         }
 
@@ -1601,6 +1592,9 @@ sealed partial class PowerTray : Form
 
     void InvalidateDisplays()
     {
+        failedRoutes.Clear();
+        attempts = 0;
+        remapAt = 0;
         ++scanId; // An older scan may still be blocked on a slow DDC response.
         scanning = true;
         lights.Clear();
@@ -1658,6 +1652,7 @@ sealed partial class PowerTray : Form
         error = "";
         InvalidateDisplays();
         remapAt = 0;
+        if (waiting == 0 || epoch != bus[PanelLink.Epoch]) FetchLevels();
         anchor = Forms.Cursor.Position;
         screen = Screen.FromPoint(anchor);
         int enabled;
@@ -1689,7 +1684,7 @@ sealed partial class PowerTray : Form
             first = false;
             try
             {
-                File.WriteAllText(log, "Panel 2.3.3 - " + names[active] + " - " + looks[look] + " - display after " + unchecked((uint)(Environment.TickCount - bus[PanelLink.Timestamp])) + " ms - " + DateTime.Now.ToString("s"));
+                File.WriteAllText(log, "Panel " + Updates.Current.ToString(3) + " - " + names[active] + " - " + looks[look] + " - display after " + unchecked((uint)(Environment.TickCount - bus[PanelLink.Timestamp])) + " ms - " + DateTime.Now.ToString("s"));
             }
             catch
             {
@@ -1770,6 +1765,7 @@ sealed partial class PowerTray : Form
 
         if (!Visible)
             return;
+        PollLevels();
         if (pendingSensors && motion == 0)
         {
             pendingSensors = false;
@@ -1876,6 +1872,8 @@ sealed partial class PowerTray : Form
         StartPosition = FormStartPosition.Manual;
         AutoScaleMode = AutoScaleMode.None;
         Text = "Power Modes";
+        software = !preview && Preferences.Read(dimFile,"0",x=>x=="0" || x=="1")=="1";
+        sync = !preview && Preferences.Read(syncFile,"0",x=>x=="0" || x=="1")=="1";
         look = Array.IndexOf(looks, Preferences.Read(lookFile, "System", x => Array.IndexOf(looks, x) >= 0));
         shortcuts = Preferences.Read(keyFile, "1", x => x == "0" || x == "1") == "1";
         taskTab = Preferences.Read(tabFile, "0", x => x == "0" || x == "1") == "1";
@@ -1930,15 +1928,27 @@ sealed partial class PowerTray : Form
         pct = .82f;
         charging = online = true;
         rows = mode.Contains("four") ? 4 : 2;
-        high = 350 + 38 * rows;
+        high = HeightForRows();
         for (int i = 0; i < rows; i++)
         {
             int level = 78 - 14 * i;
             lights.Add(new Light { device = new PanelLight { Name = i == 0 ? "Laptop" : "Display " + (i + 1), Internal = i == 0, Percent = level }, value = level });
         }
 
+        if (mode.Contains("dim") || mode.Contains("blocked"))
+        {
+            software = mode.Contains("dim");
+            sync = mode.Contains("sync");
+            var sample = lights[1];
+            sample.device.Percent = -1;
+            sample.dim = software;
+            sample.value = software ? 62 : -1;
+            if (software) desired["sample"] = 62;
+        }
+        high = HeightForRows();
         Draw();
         string screenName = picking != null ? "Rates" : managing ? "Manage" + displays.Count : project ? seconds > 0 ? "Confirm" : "Project" : editKeys ? "Keys" : options ? "Menu" : taskTab ? "Taskbar" : rows == 4 ? "Four" : "";
+        if (mode.Contains("dim") || mode.Contains("blocked")) screenName = sync ? "Sync" : software ? "Dim" : "Blocked";
         bitmap.Save(Path.Combine(root, "Preview" + (dark ? "Dark" : "Light") + screenName + ".png"), ImageFormat.Png);
     }
 

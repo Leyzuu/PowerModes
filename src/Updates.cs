@@ -14,7 +14,7 @@ static class Updates
     static readonly string stamp = Path.Combine(data,"UpdateCheck.utc");
     static readonly string disabled = Path.Combine(data,"Updates.off");
     static readonly string seen = Path.Combine(data,"Updates.version");
-    const string changes = "Power Modes now saves your taskbar style at shutdown and waits for Explorer at sign-in. Re-select your preferred style once if it was previously lost.";
+    const string changes = "Rescan monitors, sync brightness across displays or turn on Software dimming in Settings for external screens without hardware controls.";
 #if STORE
     const string channel = "Microsoft Store";
     const string destination = "ms-windows-store://pdp/?ProductId=9NJZ099HBR0C";

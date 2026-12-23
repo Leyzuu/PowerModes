@@ -25,7 +25,7 @@ try {
     $common = @('/nologo','/optimize+','/warnaserror+','/platform:x64','/target:winexe','/win32icon:assets\PowerModes.ico','/reference:Microsoft.CSharp.dll')
     $app = 'out\PowerTray.exe'
     $setup = 'out\PowerModes-Setup-x64.exe'
-    $sources = 'src\PowerTray.cs','src\Updates.cs','src\Resident.cs','src\LaptopPower.cs','src\PanelLight.cs','src\Displays.cs','src\ManageDisplays.cs','src\TaskbarStyles.cs','src\Preferences.cs'
+    $sources = 'src\PowerTray.cs','src\Updates.cs','src\Resident.cs','src\Brightness.cs','src\Dimming.cs','src\LaptopPower.cs','src\PanelLight.cs','src\Displays.cs','src\ManageDisplays.cs','src\TaskbarStyles.cs','src\Preferences.cs'
     if ($Stage -eq 'Installer') {
         if (!$SignerSha256) { throw 'Installer-only packaging requires the approved signer certificate SHA-256.' }
         & .\tools\CheckSignature.ps1 -Path $app -SignerSha256 $SignerSha256

@@ -12,6 +12,8 @@ The preview uses a **temporary identity**. It is unsigned. Do not publish it or 
 
 ## Prepare a submission
 
+For the 2.3.4 taskbar fix, test on a fresh Explorer session without starting another taskbar utility or the desktop edition first. A service left in Explorer by an earlier test can conceal a Store-only failure. Check that the package LocalCache contains the pinned taskbar component only after choosing a custom style. The Store tray uses a single background STA for the service. Keep that worker for the lifetime of the tray, including across panel closes and Windows resets. Run three cycles through Clear, Acrylic, Blur, Dynamic and Windows, then repeat across complete tray restarts. Check the taskbar visually and verify that the panel reopens during a slow connection. The isolated test simulates timeouts and does not replace testing an installed package.
+
 Reserve a name in Partner Center. Copy the exact three public identity fields from Product identity. Supply the reserved display name too. For a later submission increment the manifest version and leave the last component at zero.
 
 ```powershell

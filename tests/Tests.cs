@@ -37,7 +37,7 @@ static class Tests
         string root = AppDomain.CurrentDomain.BaseDirectory;
         var installed = new Version(2,3,3,3);
         var released = AssemblyName.GetAssemblyName(Path.Combine(args[0],"PowerTray.exe")).Version;
-        Check(Updates.ParseTag("v2.3.3-build.4") == released, "Desktop build matches release tag");
+        Check(Updates.ParseTag("v2.3.5") == released, "Desktop build matches release tag");
         Check(Updates.ParseTag("v2.3.3-build.3") == installed, "Previous build");
         Check(Updates.ParseTag("v2.3.3") < installed && Updates.ParseTag("v2.3.4") > installed, "Version ordering");
         Check(Updates.ParseTag("v2.3.4/../../") == null && Updates.ParseTag("v2.3.4?x") == null, "Reject invalid tags");

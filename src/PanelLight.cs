@@ -247,7 +247,7 @@ public partial class PanelLight
     }
 
     static readonly StringComparer Same = StringComparer.OrdinalIgnoreCase;
-    static Dictionary<string, List<Target>> ActivePaths()
+    static Dictionary<string, List<Target>> ActivePaths(bool strict = false)
     {
         const uint activeOnly = 2;
         for (int attempt = 0; attempt < 3; attempt++)
@@ -264,9 +264,9 @@ public partial class PanelLight
                 var p = paths[i];
                 var src = new SourceName { header = new Header { type = 1, size = (uint)Marshal.SizeOf(typeof(SourceName)), adapter = p.source, id = p.sourceId } };
                 var dst = new TargetName { header = new Header { type = 2, size = (uint)Marshal.SizeOf(typeof(TargetName)), adapter = p.target, id = p.targetId } };
-                if (ReadSource(ref src) != 0 || ReadTarget(ref dst) != 0 || String.IsNullOrEmpty(src.display)) continue;
+                if (ReadSource(ref src) != 0 || ReadTarget(ref dst) != 0 || String.IsNullOrEmpty(src.display)) { if (strict) return null; continue; }
                 string key = DeviceKey(dst.path);
-                if (key == "") continue;
+                if (key == "") { if (strict) return null; continue; }
                 List<Target> group;
                 if (!map.TryGetValue(src.display, out group)) map[src.display] = group = new List<Target>();
                 uint tech = dst.technology;
@@ -332,6 +332,34 @@ public partial class PanelLight
     {
         return slot >= 0 && !String.IsNullOrEmpty(key) &&
             targets.Exists(x => x.Slot == slot && x.BuiltIn != true && Same.Equals(key, x.Key));
+    }
+
+    internal string Route;
+    internal bool Mirrored;
+    internal static string Independent(string display, List<Target> group)
+    {
+        if (String.IsNullOrEmpty(display) || group == null || group.Count != 1 ||
+            group[0].BuiltIn != false || String.IsNullOrEmpty(group[0].Key)) return null;
+        return (display + "|" + group[0].Key).ToUpperInvariant();
+    }
+
+    // Called by the tray on deliberate dimming input only. No DDC or WMI calls.
+    internal static Dictionary<string, int[]> Regions()
+    {
+        var result = new Dictionary<string, int[]>();
+        var paths = ActivePaths(true);
+        if (paths == null) return result;
+        EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, delegate(IntPtr h, IntPtr dc, IntPtr rect, IntPtr data)
+        {
+            var info = new Info { size = Marshal.SizeOf(typeof(Info)) };
+            List<Target> group;
+            if (!GetMonitorInfo(h, ref info) || !paths.TryGetValue(info.display, out group)) return true;
+            string route = Independent(info.display, group);
+            if (route != null && info.r > info.l && info.b > info.t)
+                result[route] = result.ContainsKey(route) ? null : new int[] {info.l, info.t, info.r-info.l, info.b-info.t};
+            return true;
+        }, IntPtr.Zero);
+        return result;
     }
 
     string instance;
@@ -435,7 +463,7 @@ public partial class PanelLight
             {
             }
 
-            var paths = ActivePaths();
+            var paths = ActivePaths(true);
             var seen = new HashSet<string>(Same);
             EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, delegate (IntPtr h, IntPtr dc, IntPtr r, IntPtr d)
             {
@@ -469,6 +497,12 @@ public partial class PanelLight
                             label = String.IsNullOrWhiteSpace(description) || description.StartsWith("Generic", StringComparison.OrdinalIgnoreCase) ? "Monitor" : description;
                         var device = new PanelLight { Name = builtIn ? "Laptop" : label, Internal = builtIn,
                             Id = h.ToString() + "-" + i + "-" + description, instance = key, DisplayName = display };
+                        List<Target> group;
+                        if (!builtIn && paths != null && paths.TryGetValue(display, out group))
+                        {
+                            device.Mirrored = group.Count > 1;
+                            if (n <= 1) device.Route = Independent(display, group);
+                        }
                         uint v, max;
                         if (!builtIn && available && GetVCPFeatureAndVCPFeatureReply(monitors[i].handle, 16, IntPtr.Zero, out v, out max) && max > 0 && v <= max)
                         {
@@ -500,8 +534,11 @@ public partial class PanelLight
             counts[label]++;
         }
 
+        // Stable order within the current set, even when enumeration reverses.
+        var order = new List<PanelLight>(list);
+        order.Sort((a,b) => Same.Compare(a.instance,b.instance));
         for (int i = 0; i < list.Count; i++)
             if (counts[list[i].Name] > 1 || list[i].Name == "Monitor")
-                list[i].Name = (i + 1) + "  " + list[i].Name;
+                list[i].Name = (order.IndexOf(list[i]) + 1) + "  " + list[i].Name;
     }
 }

@@ -24,11 +24,20 @@
         }
     }
     static int connects;
+    static readonly ManualResetEvent entered = new ManualResetEvent(false);
+    static readonly ManualResetEvent release = new ManualResetEvent(false);
+    static volatile bool delay, failConnect;
     static Recorder mock;
     void Connect(IntPtr bar, uint owner)
     {
         connects++;
         if (File.ReadAllText(prefs) != "active") throw new InvalidOperationException();
+        if (delay)
+        {
+            entered.Set();
+            if (!release.WaitOne(6000)) throw new TimeoutException("Test guard");
+            if (failConnect) throw new COMException("Test timeout", unchecked((int)0x80070102));
+        }
         service = mock = new Recorder();
         main = bar;
         shell = owner;
@@ -37,6 +46,77 @@
     {
         if (!value) throw new Exception(label);
         Console.WriteLine("PASS " + label);
+    }
+    static void Await(StyleQueue q, int target)
+    {
+        var sw = Stopwatch.StartNew();
+        while (q.Status != target && sw.ElapsedMilliseconds < 3000) Thread.Sleep(5);
+        if (q.Status != target) throw new Exception("Expected " + target + ", got " + q.Status);
+    }
+    static void TestQueue()
+    {
+        File.WriteAllText(prefs, "Windows");
+        using (var q = new StyleQueue())
+        {
+            int count = connects;
+            for (int i = 0; i < 100; i++) q.Refresh();
+            Check(q.Status == 4 && connects == count, "No connection while using Windows defaults");
+            for (int round = 1; round <= 3; round++)
+            {
+                entered.Reset(); release.Reset();
+                delay = failConnect = true;
+                var sw = Stopwatch.StartNew();
+                q.Refresh(1);
+                Check(entered.WaitOne(2000), "Worker started " + round);
+                for (int i = 0; i < 1000; i++)
+                {
+                    q.PanelPid = (uint)i;
+                    q.Refresh(i % 4);
+                    q.Refresh();
+                    if (q.Status != StyleQueue.Applying) throw new Exception("False success");
+                }
+                Check(sw.ElapsedMilliseconds < 1500 && connects == count + round,
+                    "Tray responsive with 1000 clicks while blocked " + round + " (" + sw.ElapsedMilliseconds + " ms)");
+                release.Set();
+                Await(q, StyleQueue.TimedOut);
+                for (int i = 0; i < 100; ++i) q.Refresh();
+                Check(File.ReadAllText(prefs) == "paused" && connects == count + round, "Timeout stays paused " + round);
+            }
+            entered.Reset(); release.Reset(); failConnect = false;
+            q.Refresh(1);
+            Check(entered.WaitOne(2000), "Manual retry");
+            q.Refresh(2); q.Refresh(3);
+            release.Set();
+            Await(q, 3);
+            Check(mock.blur > 0 && mock.acrylic == 0, "Latest click wins");
+            q.Refresh(4); Await(q, 4);
+            entered.Reset(); release.Reset(); failConnect = true;
+            q.Refresh(1);
+            Check(entered.WaitOne(2000), "Pending reset");
+            q.Refresh(4);
+            release.Set(); Await(q, 4);
+            Check(File.ReadAllText(prefs) == "Windows", "Windows reset survives failed connection");
+            delay = failConnect = false;
+            q.Refresh(2); Await(q, 2);
+            q.EndSession();
+            Check(new TaskbarStyles().Mode == 2, "Worker saves confirmed selection on shutdown");
+        }
+        File.WriteAllText(prefs, "Windows");
+        using (var q = new StyleQueue())
+        {
+            entered.Reset(); release.Reset(); delay = failConnect = true;
+            q.Refresh(1);
+            Check(entered.WaitOne(2000), "Shutdown during blocked connection");
+            var sw = Stopwatch.StartNew();
+            q.EndSession();
+            Check(sw.ElapsedMilliseconds < 1500 && File.ReadAllText(prefs) == "active", "Bounded shutdown without false resume");
+            release.Set();
+            Await(q, StyleQueue.TimedOut);
+        }
+        bool rejected = false;
+        try { VerifyComponent(new MemoryStream(new byte[50])); }
+        catch (InvalidDataException) { rejected = true; }
+        Check(rejected, "Reject modified taskbar component");
     }
     static int Main()
     {
@@ -121,6 +201,7 @@
                 t.Refresh();
                 Check(t.Mode == 4 && !t.Ready && connects == before, "Safe startup for " + value);
             }
+            TestQueue();
             return 0;
         }
         catch (Exception ex) { Console.WriteLine(ex); return 1; }

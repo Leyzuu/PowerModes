@@ -1,5 +1,9 @@
 # Privacy
 
+Brightness.software and Brightness.sync hold optional local preferences. Active dimming levels and target paths are exchanged locally between the tray and panel for the session. Software dimming uses a transparent overlay. It does not read or record screen content.
+
+Desktop update requests are handled by GitHub under the [GitHub General Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+
 Power Modes saves recent extended layouts in Extended.layout on this device. The file contains display identifiers, positions, resolutions and refresh rates. Display changes can persist in Windows after the app closes. Layout data is not sent to the developer.
 
 Power Modes runs locally. The app and installer contain no analytics, advertising, automatic update service or account sign-in. The desktop app checks the public GitHub Releases API once per day while running and when requested. GitHub receives the network request, IP address and Power Modes version. No settings or hardware readings are sent. Disable daily checks in Settings > Check for updates. Update now opens the official release page in your browser. Building from source may contact GitHub for the pinned TranslucentTB dependency. Windows can independently check signatures and downloaded files.
