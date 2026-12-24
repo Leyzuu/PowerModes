@@ -54,10 +54,40 @@ if (one('.mock')) {
     one('#power').hidden = i !== 0;
     one('#task').hidden = i === 0;
   });
-  const mode = choice('.modes',i => one('#caption').textContent = messages[i]);
-  const style = choice('.styles',i => one('#style-label').textContent = styles[i]);
+  const lab = one('.lab');
+  const mode = choice('.modes',i => {
+    one('#caption').textContent = messages[i];
+  });
+  // The small on-screen indicators illustrate selections in this demo only.
+  const indicators = all('.screen').map(el=>{
+    const overlay = document.createElement('div');
+    overlay.className='indicator';
+    el.append(overlay);
+    return overlay;
+  });
+  let indicatorTimer;
+  function clearIndicators(){
+    clearTimeout(indicatorTimer);
+    for(const badge of indicators) badge.classList.remove('active');
+  }
+  all('.modes button,.styles button').forEach(btn=>btn.addEventListener('click',()=>{
+    clearIndicators();
+    for(const badge of indicators){
+      badge.replaceChildren(...Array.from(btn.childNodes,child=>child.cloneNode(true)));
+      badge.classList.add('active');
+    }
+    indicatorTimer=setTimeout(clearIndicators,1450);
+  }));
+  const style = choice('.styles',i => {
+    one('#style-label').textContent = styles[i];
+    lab.dataset.style = i;
+  });
   const look = choice('.looks',i => mock.classList.toggle('light', i === 1));
-  one('#auto').onclick = e => setSwitch(e.currentTarget, !isOn(e.currentTarget));
+  function autoHide(on) {
+    setSwitch(one('#auto'), on);
+    lab.dataset.hide = on;
+  }
+  one('#auto').onclick = e => autoHide(!isOn(e.currentTarget));
   let lastButton;
   function screen(name, focus) {
     one('.panel').hidden = name !== 'home';
@@ -86,6 +116,13 @@ if (one('.mock')) {
     paint(group, laptop.value !== external.value);
     paint(laptop);
     paint(external);
+    [laptop,external].forEach((input,i) => {
+      const label = one(i ? '.readouts span:last-child' : '.readouts span:first-child');
+      const off = input.parentElement.hidden;
+      label.classList.toggle('off',off);
+      label.querySelector('b').textContent = off ? 'Off' : input.value + '%';
+      one(i ? '.monitor' : '.laptop').style.setProperty('--value', 0.04 + input.value * 0.014);
+    });
   }
   one('#sync').onclick = e => {
     setSwitch(e.currentTarget, !isOn(e.currentTarget));
@@ -97,6 +134,7 @@ if (one('.mock')) {
   };
   laptop.oninput = external.oninput = showSliders;
   const layout = choice('.layouts',i => {
+    lab.dataset.layout = i;
     laptop.parentElement.hidden = i === 3;
     external.parentElement.hidden = i === 0;
     one('#sync').hidden = i === 3 || i === 0;
@@ -121,6 +159,7 @@ if (one('.mock')) {
     },650);
   };
   function reset() {
+    clearIndicators();
     endScan();
     screen('home',false);
     tab(0);
@@ -130,7 +169,7 @@ if (one('.mock')) {
     laptop.value = 78;
     external.value = 64;
     setSwitch(one('#sync'),false);
-    setSwitch(one('#auto'),false);
+    autoHide(false);
     layout(2);
   }
   one('#reset').onclick = reset;
