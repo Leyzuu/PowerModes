@@ -1,4 +1,5 @@
 <h1 align="center">Power Modes</h1>
+<p align="center"><a href="https://leyzuu.github.io/PowerModes/">Official website and interactive demo</a> · <a href="https://leyzuu.github.io/PowerModes/#guides">Windows 11 guides</a></p>
 
 ![Power Modes on Windows 11 with the power and taskbar panels side by side](docs/images/power-modes.png)
 
