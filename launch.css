@@ -167,9 +167,10 @@
 .set{text-align:center;display:contents}
 .rig{width:100%;padding:12px 0 8px}
 .desk{max-height:26svh}
+.desk:before{inset-inline:-7%}
 @media(min-height:600px){
   .rig{position:sticky;top:0;z-index:1;isolation:isolate}
-  .rig:before{content:"";position:absolute;inset:0 -7% -12px;z-index:-1;background:linear-gradient(#05070b 72%,#070d17f5 94%,transparent)}
+  .rig:before{content:"";position:absolute;inset:0 -6% -12px;z-index:-1;background:linear-gradient(#05070b 72%,#070d17f5 94%,transparent)}
   .stage :is(input,button,a){scroll-margin-block-start:calc(25svh + 54px)}
 }
 .set p{margin:12px auto 0;text-wrap:balance;font-size:15px}

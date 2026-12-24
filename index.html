@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="google-site-verification" content="YJGwZyyq9aipuLnN9vYl9c_oaG65WNidDHK7Em-fs9I" />
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Power Modes – Monitor Brightness &amp; Taskbar Controls for Windows 11</title>
-<meta name="description" content="Free Windows 11 tray app to adjust external monitor brightness, switch power profiles, make the taskbar transparent and manage multiple displays.">
+<title>Power Modes – Free Windows 11 System Tray Utility</title>
+<meta name="description" content="Adjust external monitor brightness, switch power profiles and customize your taskbar from the Windows 11 system tray. Free and open source for x64 PCs.">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#090a0c">
 <link rel="sitemap" type="application/xml" href="https://leyzuu.github.io/PowerModes/sitemap.xml">
@@ -13,14 +13,14 @@
 <link rel="preload" href="./media/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="./style.css">
 <link rel="preload" href="./media/fjord.jpg" as="image">
-<link rel="stylesheet" href="./launch.css">
+<link rel="stylesheet" href="./launch.css?v=2">
 <script defer src="./site.js?v=2"></script>
 <script defer src="./motion.js"></script>
 <link rel="canonical" href="https://leyzuu.github.io/PowerModes/">
 <meta property="og:url" content="https://leyzuu.github.io/PowerModes/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Power Modes – Monitor Brightness &amp; Taskbar Controls for Windows 11">
-<meta property="og:description" content="Free Windows 11 tray app to adjust external monitor brightness, switch power profiles, make the taskbar transparent and manage multiple displays.">
+<meta property="og:title" content="Power Modes – Free Windows 11 System Tray Utility">
+<meta property="og:description" content="Adjust external monitor brightness, switch power profiles and customize your taskbar from the Windows 11 system tray. Free and open source for x64 PCs.">
 <meta property="og:site_name" content="Power Modes">
 <meta property="og:image" content="https://leyzuu.github.io/PowerModes/media/share.jpg">
 <meta property="og:image:width" content="1200">
@@ -30,7 +30,7 @@
 <script type="application/ld+json">{
   "@context": "https://schema.org",
   "url": "https://leyzuu.github.io/PowerModes/",
-  "description": "Free Windows 11 tray app to adjust external monitor brightness, switch power profiles, make the taskbar transparent and manage multiple displays.",
+  "description": "Adjust external monitor brightness, switch power profiles and customize your taskbar from the Windows 11 system tray. Free and open source for x64 PCs.",
   "@type": "SoftwareApplication",
   "name": "Power Modes",
   "operatingSystem": "Windows 11 x64",
@@ -41,7 +41,12 @@
     "https://github.com/Leyzuu/PowerModes",
     "https://apps.microsoft.com/detail/9NJZ099HBR0C"
   ],
-  "screenshot": "https://leyzuu.github.io/PowerModes/media/dark.png",
+  "screenshot": [
+    "https://leyzuu.github.io/PowerModes/media/dark.png",
+    "https://leyzuu.github.io/PowerModes/media/darkdim.png",
+    "https://leyzuu.github.io/PowerModes/media/darktaskbar.png",
+    "https://leyzuu.github.io/PowerModes/media/darkmanage3.png"
+  ],
   "image": "https://leyzuu.github.io/PowerModes/media/share.jpg",
   "author": {
     "@type": "Organization",
@@ -53,7 +58,13 @@
     "price": "0",
     "priceCurrency": "USD",
     "url": "https://apps.microsoft.com/detail/9NJZ099HBR0C"
-  }
+  },
+  "featureList": [
+    "External monitor brightness control with DDC/CI or optional software dimming",
+    "Power profiles for plugged-in and battery use",
+    "Taskbar transparency and auto-hide",
+    "Multi-monitor layouts and refresh rates"
+  ]
 }</script>
 </head>
 <body class="launch">
@@ -70,7 +81,7 @@
 <div class="wrap intro">
 <div class="pitch">
 <h1><span>Power</span> <span>Modes</span></h1>
-<p>Dim your monitors, switch power profiles and style your taskbar. All from the Windows 11 system tray.</p>
+<p>A free Windows 11 system tray utility for adjusting monitor brightness, switching power profiles and styling your taskbar.</p>
 <div class="actions"><a class="button primary" href="https://apps.microsoft.com/detail/9NJZ099HBR0C"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" d="M1 1h10.2v10.2H1zM12.8 1H23v10.2H12.8zM1 12.8h10.2V23H1zm11.8 0H23V23H12.8z"/></svg> Microsoft Store</a><a class="button ghost" href="#features"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l9 6-9 6zM22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0"/></svg> Try live demo</a></div>
 <div class="fine"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg> Free &amp; open source <span></span> Windows 11 x64</div>
 </div>
@@ -91,7 +102,7 @@
 <div class="demo-copy">
   <div class="label">Interactive demo</div>
   <h2 id="lab-title">Try it on two screens.</h2>
-  <p>Drag a brightness slider or choose a taskbar style. Only the preview changes.</p>
+  <p>Dim one screen, then turn on Sync all displays and drag the shared slider. Only the preview changes.</p>
 </div>
 <div class="rig">
   <div class="desk" aria-hidden="true">
@@ -156,16 +167,17 @@
 <section class="wrap guides" id="guides">
 <div class="label">Guides</div><h2>Make Windows yours.</h2>
 <div class="gallery">
-<a href="guides/monitor-brightness/"><div class="preview"><img loading="lazy" width="784" height="920" alt="Power Modes with a hardware slider for Laptop and software dimming for Display 2" src="media/darkdim.png"></div><div class="story"><div><h3>Adjust external monitor brightness</h3><p>Use DDC/CI or software dimming.</p></div><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></div></a>
-<a href="guides/power-profiles/"><div class="preview"><img loading="lazy" width="784" height="920" alt="The Power tab with Creator selected and the power profile description" src="media/dark.png"></div><div class="story"><div><h3>Switch power profiles</h3><p>Compare Gaming, Creator and Everyday.</p></div><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></div></a>
+<a href="guides/monitor-brightness/"><div class="preview"><img loading="lazy" width="784" height="920" alt="Power Modes with a hardware slider for Laptop and software dimming for Display 2" src="media/darkdim.png"></div><div class="story"><div><h3>External monitor brightness control</h3><p>Adjust each display or dim a screen without DDC/CI.</p></div><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></div></a>
+<a href="guides/power-profiles/"><div class="preview"><img loading="lazy" width="784" height="920" alt="The Power tab with Creator selected and the power profile description" src="media/dark.png"></div><div class="story"><div><h3>Switch Windows power profiles</h3><p>Compare Gaming, Creator and Everyday.</p></div><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></div></a>
 <a href="guides/transparent-taskbar/"><div class="preview"><img loading="lazy" width="784" height="920" alt="Power Modes Taskbar tab showing Clear selected and auto-hide turned off" src="media/darktaskbar.png"></div><div class="story"><div><h3>Make your taskbar transparent</h3><p>Choose between Clear, Blur, Acrylic and more.</p></div><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></div></a>
 <a href="guides/multiple-displays/"><div class="preview"><img loading="lazy" width="784" height="920" alt="Manage displays showing three screens and individual refresh rate controls" src="media/darkmanage3.png"></div><div class="story"><div><h3>Manage multiple displays</h3><p>Set a primary screen and choose a refresh rate.</p></div><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></div></a>
 </div></section>
 <section class="wrap faq" id="faq">
 <div><div class="label">FAQ</div><h2>Common questions.</h2><a href="https://github.com/Leyzuu/PowerModes/issues">Get support on GitHub <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
 <div><details><summary>Is Power Modes free?<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M12 4v16"/></svg></summary><p>Yes. Power Modes is free and open source under the GPL-3.0 license. It runs on Windows 11 x64 and requires no account of its own.</p></details>
-<details><summary>Where do I find it after installing?<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M12 4v16"/></svg></summary><p>Open Power Modes from Start and look for the striped icon beside the clock. Check the hidden icons menu if you don’t see it. The default panel shortcut is Ctrl + Alt + Shift + Space.</p></details>
-<details><summary>Will it work with my external monitor?<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M12 4v16"/></svg></summary><p>Hardware brightness requires DDC/CI support across the monitor, cable and any dock. If it’s unavailable, try Rescan or enable Software dimming for an independent external display. <a href="guides/monitor-brightness/">Check your setup</a>.</p></details>
+<details><summary>How do I open Power Modes after installing it?<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M12 4v16"/></svg></summary><p>Launch <strong>Power Modes</strong> from Start, then click the striped icon next to the clock. Check the hidden icons menu if it’s missing. You can also press <strong>Ctrl + Alt + Shift + Space</strong> while the app is running. Enable <strong>Start at sign-in</strong> to launch it with Windows.</p></details>
+<details><summary>Can I dim an external monitor without using its buttons?<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M12 4v16"/></svg></summary><p>Yes, if the monitor and its connection support DDC/CI, the slider adjusts the monitor itself. If your dock blocks those commands, <a href="guides/monitor-brightness/#software-dimming">software dimming</a> can darken an independent external display without changing its backlight.</p></details>
+<details><summary>Can I adjust two monitors at once?<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M12 4v16"/></svg></summary><p>Turn on <strong>Sync all displays</strong> and move the shared slider. This sets the same percentage on each adjustable display. If the screens still look different, turn sync off and fine-tune them separately. <a href="guides/monitor-brightness/#troubleshooting">Troubleshoot a missing brightness slider</a>.</p></details>
 <details><summary>Does Power Modes collect my data?<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M12 4v16"/></svg></summary><p>Power Modes keeps preferences on your PC. It has no advertising or usage analytics. Update checks use Microsoft Store or GitHub, depending on the edition. <a href="https://github.com/Leyzuu/PowerModes/blob/main/PRIVACY.md">Read the privacy policy</a>.</p></details>
 <details><summary>Which edition should I install?<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M12 4v16"/></svg></summary><p>Choose Microsoft Store for Store-managed installation and updates. GitHub has the unsigned desktop preview with manual installation. Run only one edition at a time.</p></details></div>
 </section>
