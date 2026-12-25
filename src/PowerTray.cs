@@ -14,9 +14,9 @@ using D = System.Drawing;
 using Forms = System.Windows.Forms;
 
 #if STORE
-[assembly: System.Reflection.AssemblyVersion("2.3.5.0")]
+[assembly: System.Reflection.AssemblyVersion("2.3.6.0")]
 #else
-[assembly: System.Reflection.AssemblyVersion("2.3.5.0")]
+[assembly: System.Reflection.AssemblyVersion("2.3.6.0")]
 #endif
 sealed partial class PowerTray : Form
 {
@@ -83,6 +83,8 @@ sealed partial class PowerTray : Form
     static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
     [DllImport("user32.dll")]
     static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int height, uint flags);
+    [DllImport("user32.dll")]
+    static extern uint GetDpiForWindow(IntPtr hwnd);
     readonly string[] presets =
     {
         "Dynamic",
@@ -221,10 +223,10 @@ sealed partial class PowerTray : Form
         return (int)Math.Round(48 * scale);
     }
 
-    static double PanelTop(D.Rectangle bounds, D.Rectangle work, double scale, int dockHeight, double height)
+    static float WindowScale(IntPtr window)
     {
-        int anchor = Math.Min(work.Bottom, bounds.Bottom - dockHeight);
-        return Math.Round(Math.Max(work.Top / scale, anchor / scale - height - 4));
+        uint dpi = GetDpiForWindow(window);
+        return dpi == 0 ? 1f : dpi / 96f;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -938,15 +940,44 @@ sealed partial class PowerTray : Form
         }
     }
 
-    void Reflow()
+    bool dpiRefreshQueued;
+    void QueueDpiRefresh()
     {
-        var area = screen.WorkingArea;
-        int dock = DockHeight(screen.Bounds, scale);
-        int maxRows = Math.Max(1, Math.Min(4, (int)((area.Height / scale - 410 - (Grouped ? 40 : 0)) / 40)));
+        // A monitor change can arrive inside UpdateLayeredWindow. Finish that
+        // frame before replacing the bitmap, and coalesce successive changes.
+        if (dpiRefreshQueued || !IsHandleCreated || Disposing) return;
+        dpiRefreshQueued = true;
+        BeginInvoke(new Action(delegate
+        {
+            dpiRefreshQueued = false;
+            if (IsDisposed || quit || !Visible || motion == 2) return;
+            screen = Screen.FromPoint(anchor);
+            Reflow();
+            Draw();
+        }));
+    }
+
+    void LayoutPanel(Rectangle area, float monitorScale)
+    {
+        int maxRows = Math.Max(1, Math.Min(4, (int)((area.Height / monitorScale - 410 - (Grouped ? 40 : 0)) / 40)));
         rows = Math.Max(1, Math.Min(maxRows, lights.Count == 0 && scanning ? rows : lights.Count));
         offset = Math.Max(0, Math.Min(lights.Count - rows, offset));
         high = HeightForRows();
-        origin = new Point(Math.Max(area.Left, Math.Min(anchor.X - Px(196), area.Right - Px(392))), (int)Math.Round(scale * PanelTop(screen.Bounds, area, scale, dock, high)));
+        // Render directly at the target resolution, fitting even a one-row
+        // panel to small work areas without resampling an existing bitmap.
+        scale = Math.Min(monitorScale, Math.Min(area.Width / 392f, area.Height / (high + 4f)));
+        origin = new Point(Math.Max(area.Left, Math.Min(anchor.X - Px(196), area.Right - Px(392))),
+            Math.Max(area.Top, area.Bottom - Px(high + 4)));
+    }
+
+    void Reflow()
+    {
+        float monitorScale = WindowScale(Handle);
+        var area = screen.WorkingArea;
+        int dock = DockHeight(screen.Bounds, monitorScale);
+        int bottom = screen.Bounds.Bottom - dock;
+        if (bottom > area.Top && bottom < area.Bottom) area.Height = bottom - area.Top;
+        LayoutPanel(area, monitorScale);
         if (Visible)
             Frost();
     }
@@ -1655,6 +1686,10 @@ sealed partial class PowerTray : Form
         if (waiting == 0 || epoch != bus[PanelLink.Epoch]) FetchLevels();
         anchor = Forms.Cursor.Position;
         screen = Screen.FromPoint(anchor);
+        // Move the hidden window first so GetDpiForWindow sees the target
+        // monitor on first open and when reusing the panel on another screen.
+        Bounds = new Rectangle(screen.Bounds.Left + screen.Bounds.Width / 2,
+            screen.Bounds.Top + screen.Bounds.Height / 2, 32, 32);
         int enabled;
         animations = !SystemParametersInfo(0x1042, 0, out enabled, 0) || enabled != 0;
         selectedKeys = bus[PanelLink.Keys];
@@ -1877,8 +1912,6 @@ sealed partial class PowerTray : Form
         look = Array.IndexOf(looks, Preferences.Read(lookFile, "System", x => Array.IndexOf(looks, x) >= 0));
         shortcuts = Preferences.Read(keyFile, "1", x => x == "0" || x == "1") == "1";
         taskTab = Preferences.Read(tabFile, "0", x => x == "0" || x == "1") == "1";
-        using (var graphics = Graphics.FromHwnd(IntPtr.Zero))
-            scale = graphics.DpiX / 96f;
         if (!preview)
         {
             Microsoft.Win32.SystemEvents.DisplaySettingsChanged += OnDisplayChange;

@@ -4,7 +4,7 @@
  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
  IgnorableNamespaces="uap desktop rescap">
-  <Identity Name="PowerModes.LocalPreview" Publisher="CN=PowerModesPreview" Version="2.3.5.0" ProcessorArchitecture="x64"/>
+  <Identity Name="PowerModes.LocalPreview" Publisher="CN=PowerModesPreview" Version="2.3.6.0" ProcessorArchitecture="x64"/>
   <Properties>
     <DisplayName>Power Modes</DisplayName>
     <PublisherDisplayName>Local Preview</PublisherDisplayName>

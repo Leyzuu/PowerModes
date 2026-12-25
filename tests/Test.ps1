@@ -15,6 +15,10 @@ try {
     if ($LASTEXITCODE) { throw 'Brightness tests failed to compile' }
     & "$sandbox\BrightnessTests.exe"
     if ($LASTEXITCODE) { throw 'Brightness tests failed' }
+    & $compiler /nologo /warnaserror+ /platform:x64 /main:PanelTests "/out:$sandbox\PanelTests.exe" /r:System.Runtime.Serialization.dll /r:System.Management.dll /r:Microsoft.CSharp.dll tests\PanelTests.cs @sources
+    if ($LASTEXITCODE) { throw 'Panel tests failed to compile' }
+    & "$sandbox\PanelTests.exe"
+    if ($LASTEXITCODE) { throw 'Panel tests failed' }
     foreach ($case in 'dark','light','dark styles','styles','menu','dark menu','dark edit','four','dark project','project','dark project confirm','dark project manage','dark project manage three','project manage four','dark project manage rates','project manage rates','dark dim','dim sync','blocked') {
         $p = Start-Process -FilePath "$sandbox\app\PowerTray.exe" -ArgumentList "preview $case" -WorkingDirectory "$sandbox\app" -PassThru -WindowStyle Hidden
         if (!$p.WaitForExit(15000) -or $p.ExitCode -ne 0) { throw "Preview failed for $case" }

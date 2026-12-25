@@ -37,7 +37,7 @@ static class Tests
         string root = AppDomain.CurrentDomain.BaseDirectory;
         var installed = new Version(2,3,3,3);
         var released = AssemblyName.GetAssemblyName(Path.Combine(args[0],"PowerTray.exe")).Version;
-        Check(Updates.ParseTag("v2.3.5") == released, "Desktop build matches release tag");
+        Check(Updates.ParseTag("v2.3.6") == released, "Desktop build matches release tag");
         Check(Updates.ParseTag("v2.3.3-build.3") == installed, "Previous build");
         Check(Updates.ParseTag("v2.3.3") < installed && Updates.ParseTag("v2.3.4") > installed, "Version ordering");
         Check(Updates.ParseTag("v2.3.4/../../") == null && Updates.ParseTag("v2.3.4?x") == null, "Reject invalid tags");
@@ -49,6 +49,12 @@ static class Tests
             Check(Updates.FindUpdate(json, released) == null, "Do not offer build 4 to itself");
             json.Position=0;
             Check(Updates.FindUpdate(json, new Version(2,3,4,0)) == null, "Do not prompt for older versions");
+        }
+        using (var patch = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("[{\"tag_name\":\"v2.3.6\",\"prerelease\":true}]")))
+        {
+            Check(Updates.FindUpdate(patch, new Version(2,3,5,0)) == "v2.3.6", "Offer the panel patch to 2.3.5");
+            patch.Position = 0;
+            Check(Updates.FindUpdate(patch, released) == null, "Do not offer the current version again");
         }
         long now = DateTime.UtcNow.Ticks;
         Check(!Updates.Due(now, now-TimeSpan.TicksPerDay+1) && Updates.Due(now, now-TimeSpan.TicksPerDay), "24-hour reminder boundary");

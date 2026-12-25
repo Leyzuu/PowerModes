@@ -4,14 +4,14 @@
 ![Power Modes on Windows 11 with the power and taskbar panels side by side](docs/images/power-modes.png)
 
 <p align="center">
-  <a href="https://github.com/Leyzuu/PowerModes/releases/tag/v2.3.5"><img src="docs/images/download.png" width="252" alt="Download for Windows — Windows 11 · x64 · Free"></a>
+  <a href="https://github.com/Leyzuu/PowerModes/releases/tag/v2.3.6"><img src="docs/images/download.png" width="252" alt="Download for Windows — Windows 11 · x64 · Free"></a>
   <a href="https://apps.microsoft.com/detail/9NJZ099HBR0C"><img src="docs/images/store.png" width="252" alt="Microsoft Store status"></a>
 </p>
-<p align="center"><strong>Desktop preview 2.3.5</strong> · GPL-3.0-only</p>
+<p align="center"><strong>Desktop preview 2.3.6</strong> · GPL-3.0-only</p>
 
 Switch from a plugged-in gaming setup to a battery-saving profile, dim an external display or extend your desktop without leaving the notification area. Click the Power Modes icon or press **Ctrl + Alt + Shift + Space**.
 
-**New in 2.3.5** · Rescan displays, adjust supported screens together and optionally dim external displays without DDC/CI. [Release history](CHANGELOG.md)
+**New in 2.3.6** · Identify shows screen numbers for three seconds while the panel stays open. The panel now renders at the Windows scale for each monitor. [Release history](CHANGELOG.md)
 
 [Install](#install-on-windows-11) · [Display controls](#display-controls) · [Memory use](#memory-use) · [Privacy](PRIVACY.md) · [Code signing policy](SECURITY.md#code-signing-policy) · [Roadmap](#roadmap)
 
@@ -29,7 +29,7 @@ The demos use rendered app previews with sample readings. The display tour uses 
 
 ## Install on Windows 11
 
-**This preview is unsigned.** Download it only from the [official GitHub release](https://github.com/Leyzuu/PowerModes/releases/tag/v2.3.5). [Security and signing](SECURITY.md)
+**This preview is unsigned.** Download it only from the [official GitHub release](https://github.com/Leyzuu/PowerModes/releases/tag/v2.3.6). [Security and signing](SECURITY.md)
 
 1. Under **Assets**, download **PowerModes-Setup-x64.exe**. This is the only file you need to install Power Modes.
 2. If upgrading, choose **… → Exit tray** first. Run the installer as a regular user. Leave **Open Power Modes after setup** checked to launch immediately. Enable **Start at sign-in** if you want it to start with Windows.

@@ -18,6 +18,8 @@ sealed partial class PowerTray
     protected override void WndProc(ref Message m)
     {
         base.WndProc(ref m);
+        if (m.Msg == 0x02E0 && !preview && Visible && !opening && !IsDisposed)
+            QueueDpiRefresh();
         if (m.Msg == 0x219 && m.WParam.ToInt64() == 7 && project && Visible && !preview)
             refreshAt = Now + 700;
     }
@@ -223,35 +225,85 @@ sealed partial class PowerTray
 
     sealed class DisplayBadge : Form
     {
+        internal DisplayBadge()
+        {
+            AutoScaleMode=AutoScaleMode.None;
+            FormBorderStyle=FormBorderStyle.None;
+            BackColor=Color.FromArgb(32,32,32);
+            ShowInTaskbar=false;
+            StartPosition=FormStartPosition.Manual;
+            // A layered window with WS_EX_TRANSPARENT passes mouse input through.
+            Opacity=.98;
+        }
+
         protected override bool ShowWithoutActivation { get { return true; } }
         protected override CreateParams CreateParams
         {
-            get { var p=base.CreateParams; p.ExStyle|=0x08000080; return p; }
+            get { var p=base.CreateParams; p.ExStyle|=0x080000A0; return p; }
         }
         protected override void OnPaint(PaintEventArgs e)
         {
-            using(var f=new Font("Segoe UI",36,FontStyle.Bold))
+            using(var f=new Font("Segoe UI",ClientSize.Height/2f,FontStyle.Bold,GraphicsUnit.Pixel))
                 TextRenderer.DrawText(e.Graphics,Text,f,ClientRectangle,Color.White,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);
         }
+
+        internal void ShowNumber(Rectangle area, List<string> ids)
+        {
+            Text=String.Join(" / ",ids);
+            Bounds=new Rectangle(area.Left+32,area.Top+32,124,96);
+            float factor=WindowScale(Handle);
+            int width=124+72*(ids.Count-1);
+            factor=Math.Min(factor,Math.Min(area.Width/(width+64f),area.Height/160f));
+            int margin=(int)Math.Round(32*factor);
+            Bounds=new Rectangle(area.Left+margin,area.Top+margin,
+                (int)Math.Round(width*factor),(int)Math.Round(96*factor));
+            // WinForms TopMost=true during Show activates the badge even with
+            // ShowWithoutActivation. Raise it separately with SWP_NOACTIVATE.
+            Show();
+            if (!SetWindowPos(Handle,new IntPtr(-1),0,0,0,0,0x13))
+                throw new InvalidOperationException("Could not show display numbers.");
+            Update();
+        }
+    }
+
+    List<string> DisplayNumbers(string device)
+    {
+        var ids=new List<string>();
+        device=device.TrimEnd('\0');
+        for(int i=0;i<displays.Count;i++)
+        {
+            var d=displays[i];
+            if(d.Active && !String.IsNullOrEmpty(d.Device) &&
+                String.Equals(d.Device.TrimEnd('\0'),device,StringComparison.OrdinalIgnoreCase))
+                ids.Add((i+1).ToString());
+        }
+        return ids;
     }
 
     void Identify()
     {
-        HideNumbers();
-        badgeUntil=Now+3000;
-        foreach(var monitor in Screen.AllScreens)
+        // A second click extends the display time without tearing down the windows.
+        if (badges.Count==0)
         {
-            var ids=new List<string>();
-            for(int i=0;i<displays.Count;i++)
-                if(displays[i].Active && displays[i].Device==monitor.DeviceName.TrimEnd('\0')) ids.Add((i+1).ToString());
-            if(ids.Count==0) continue;
-            var area=monitor.Bounds;
-            var badge=new DisplayBadge { Text=String.Join(" / ",ids), FormBorderStyle=FormBorderStyle.None,
-                BackColor=Color.FromArgb(32,32,32), ShowInTaskbar=false, TopMost=true, StartPosition=FormStartPosition.Manual,
-                Bounds=new Rectangle(area.Left+32,area.Top+32,124+72*(ids.Count-1),96) };
-            badges.Add(badge);
-            badge.Show();
+            try
+            {
+                foreach(var monitor in Screen.AllScreens)
+                {
+                    var ids=DisplayNumbers(monitor.DeviceName);
+                    if(ids.Count==0) continue;
+                    var badge=new DisplayBadge();
+                    badges.Add(badge);
+                    badge.ShowNumber(monitor.Bounds,ids);
+                }
+            }
+            catch
+            {
+                HideNumbers();
+                throw;
+            }
         }
+        if (badges.Count==0) { error="No active displays found. Try again."; return; }
+        badgeUntil=Now+3000;
     }
 
     void HideNumbers()

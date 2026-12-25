@@ -1,5 +1,10 @@
 # Changes
 
+## 2.3.6 - Identify displays and panel scaling
+
+- Identify keeps Manage displays open while it shows screen numbers for three seconds. Select Identify again to restart the timer.
+- The panel and display numbers use the scale of each monitor. The panel redraws when Windows changes the scale and fits smaller work areas.
+
 ## 2.3.5 - Display brightness
 
 - Rescan active displays, show unavailable controls and retry slow responses after a display change.

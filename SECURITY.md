@@ -4,7 +4,7 @@ Report security concerns through **Security → Report a vulnerability** if avai
 
 ## Code signing policy
 
-The GitHub desktop installer and PowerTray in v2.3.5 are unsigned. No signing provider has approved this project yet. A signature on the bundled ExplorerTAP library covers that library alone. See [Privacy](PRIVACY.md) for update checks and local data.
+The GitHub desktop installer and PowerTray in v2.3.6 are unsigned. No signing provider has approved this project yet. A signature on the bundled ExplorerTAP library covers that library alone. See [Privacy](PRIVACY.md) for update checks and local data.
 
 The repository owner [Leyzuu](https://github.com/Leyzuu) maintains the code, reviews external contributions and is responsible for approving desktop releases. Release approval must cover the exact commit, the dependency pins and the final installer. Never sign files supplied through an issue or an untrusted fork.
 

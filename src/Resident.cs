@@ -47,6 +47,17 @@ sealed partial class Resident : Forms.NativeWindow, IDisposable
     [DllImport("user32.dll")]
     static extern bool SetProcessDPIAware();
     [DllImport("user32.dll")]
+    static extern bool SetProcessDpiAwarenessContext(IntPtr context);
+
+    internal static void ConfigureDpi(bool panel)
+    {
+        // The panel has its own process and draws its layered surface in physical pixels.
+        var perMonitorV2 = new IntPtr(-4);
+        if (panel && (SetProcessDpiAwarenessContext(perMonitorV2) ||
+            SetThreadDpiAwarenessContext(perMonitorV2) != IntPtr.Zero)) return;
+        SetProcessDPIAware();
+    }
+    [DllImport("user32.dll")]
     static extern bool DestroyIcon(IntPtr icon);
     [DllImport("user32.dll")]
     static extern bool RegisterHotKey(IntPtr h, int id, uint mod, uint key);
@@ -502,7 +513,7 @@ sealed partial class Resident : Forms.NativeWindow, IDisposable
     [STAThread]
     public static int Main(string[] args)
     {
-        SetProcessDPIAware();
+        ConfigureDpi(args.Length > 0 && args[0] == "panel");
         try
         {
             if (args.Length == 1 && (args[0] == "updates" || args[0] == "updates-silent"))
